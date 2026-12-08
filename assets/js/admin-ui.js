@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!document.getElementById('sidebar-toggle-btn')) {
       const toggleBtn = document.createElement('button');
       toggleBtn.id = 'sidebar-toggle-btn';
-      toggleBtn.className = 'hidden lg:flex text-gray-500 hover:text-blue-600 dark:text-gray-400 text-xl focus:outline-none w-8 h-8 items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 mr-2';
+      toggleBtn.className = 'hidden lg:flex text-gray-500 hover:text-blue-600 dark:text-gray-400 text-xl focus:outline-none w-8 h-8 items-center justify-center rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 -ml-1';
       toggleBtn.title = 'ย่อ/ขยาย เมนู';
       toggleBtn.innerHTML = '<i class="bx bx-menu-alt-left"></i>';
       toggleBtn.onclick = toggleDesktopSidebar;

@@ -15,7 +15,7 @@ window.generateAdmissionPDF = async function(appId) {
   const isM1 = (app.grade_level || 'ม.1') === 'ม.1';
 
   // 2. ดึงการตั้งค่า GAS จาก system_config
-  const gasKeys = ['GAS_URL', isM1 ? 'M1_PDF_TEMPLATE' : 'M4_PDF_TEMPLATE', isM1 ? 'M1_PDF_FOLDER' : 'M4_PDF_FOLDER'];
+  const gasKeys = ['GAS_URL', 'PDF_TEMPLATE', 'PDF_FOLDER', 'M1_PDF_TEMPLATE', 'M4_PDF_TEMPLATE', 'M1_PDF_FOLDER', 'M4_PDF_FOLDER'];
   const { data: configData, error: configError } = await sb.from('system_config').select('key, value').in('key', gasKeys);
   
   if (configError) {
@@ -25,14 +25,14 @@ window.generateAdmissionPDF = async function(appId) {
 
   const settings = configData.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
   const gasUrl = settings['GAS_URL'];
-  const templateId = settings[isM1 ? 'M1_PDF_TEMPLATE' : 'M4_PDF_TEMPLATE'];
-  const folderId = settings[isM1 ? 'M1_PDF_FOLDER' : 'M4_PDF_FOLDER'];
+  const templateId = settings['PDF_TEMPLATE'] || settings[isM1 ? 'M1_PDF_TEMPLATE' : 'M4_PDF_TEMPLATE'];
+  const folderId = settings['PDF_FOLDER'] || settings[isM1 ? 'M1_PDF_FOLDER' : 'M4_PDF_FOLDER'];
 
   if (!gasUrl || !templateId || !folderId) {
     let missing = [];
     if (!gasUrl) missing.push('URL GAS');
-    if (!templateId) missing.push(`Template PDF ${isM1 ? 'ม.1' : 'ม.4'}`);
-    if (!folderId) missing.push(`โฟลเดอร์เก็บ PDF ${isM1 ? 'ม.1' : 'ม.4'}`);
+    if (!templateId) missing.push('ID Slide Template PDF');
+    if (!folderId) missing.push('ID โฟลเดอร์เก็บไฟล์ PDF');
     
     Swal.fire('ตั้งค่าไม่สมบูรณ์', `กรุณาตั้งค่า ${missing.join(', ')} ในเมนู "ตั้งค่าระบบ" ก่อนพิมพ์`, 'warning');
     return false;
@@ -74,7 +74,7 @@ window.generateAdmissionPDF = async function(appId) {
       }
     }
 
-    const fullName = `${app.prefix || ''}${app.first_name} ${app.last_name}`;
+    const fullName = app.full_name || `${app.prefix || ''}${app.first_name || ''} ${app.last_name || ''}`.trim();
     
     // Mapping ตัวแปร (ต้องตรงกับ {{TAG}} ใน Google Slides)
     const replacements = {
@@ -101,13 +101,13 @@ window.generateAdmissionPDF = async function(appId) {
       "{{RELIGION}}": app.religion || 'พุทธ',
       
       // ที่อยู่ตามทะเบียนบ้าน
-      "{{HOUSE_NO}}": app.house_no || '-',
+      "{{HOUSE_NO}}": app.house_no || app.address_house_no || '-',
       "{{MOO}}": app.moo || '-',
-      "{{SOI}}": app.soi || '-',
-      "{{SUB_DISTRICT}}": app.sub_district || '-',
-      "{{DISTRICT}}": app.district || '-',
-      "{{PROVINCE}}": app.province || '-',
-      "{{ZIPCODE}}": app.zipcode || '-',
+      "{{SOI}}": app.soi || app.address_street || '-',
+      "{{SUB_DISTRICT}}": app.sub_district || app.address_district || '-',
+      "{{DISTRICT}}": app.district || app.address_amphoe || '-',
+      "{{PROVINCE}}": app.province || app.address_province || '-',
+      "{{ZIPCODE}}": app.zipcode || app.address_zipcode || '-',
       "{{STUDENT_PHONE}}": app.student_phone || '-',
       
       // ที่อยู่ปัจจุบัน
@@ -126,10 +126,10 @@ window.generateAdmissionPDF = async function(appId) {
       "{{OLD_DISTRICT}}": app.old_school_district || '-',
       "{{OLD_PROVINCE}}": app.old_school_province || '-',
       "{{OLD_ZIPCODE}}": app.old_school_zipcode || '-',
-      "{{GPA_TOTAL}}": app.gpa_total || '-',
-      "{{GPA_MATH}}": app.gpa_math || '-',
-      "{{GPA_SCIENCE}}": app.gpa_science || '-',
-      "{{GPA_ENGLISH}}": app.gpa_english || '-',
+      "{{GPA_TOTAL}}": app.gpa_total || app.gpa || '-',
+      "{{GPA_MATH}}": app.gpa_math || app.score_math || app.math || '-',
+      "{{GPA_SCIENCE}}": app.gpa_science || app.score_science || app.science || '-',
+      "{{GPA_ENGLISH}}": app.gpa_english || app.score_english || app.english || '-',
       
       // ผู้ปกครอง
       "{{FATHER_NAME}}": app.father_name || '-',
@@ -142,11 +142,11 @@ window.generateAdmissionPDF = async function(appId) {
       "{{MOTHER_INCOME}}": app.mother_income ? Number(app.mother_income).toLocaleString('th-TH') : '-',
       "{{MOTHER_PHONE}}": app.mother_phone || '-',
       
-      "{{PARENT_NAME}}": app.parent_name || '-',
-      "{{PARENT_JOB}}": app.parent_job || '-',
+      "{{PARENT_NAME}}": app.parent_name || app.guardian_name || '-',
+      "{{PARENT_JOB}}": app.parent_job || app.guardian_job || '-',
       "{{PARENT_RELATION}}": app.parent_relation || '-',
       "{{PARENT_INCOME}}": app.parent_income ? Number(app.parent_income).toLocaleString('th-TH') : '-',
-      "{{PARENT_PHONE}}": app.parent_phone || '-',
+      "{{PARENT_PHONE}}": app.parent_phone || app.guardian_phone || '-',
       
       // ข้อมูลการสมัคร
       "{{GRADE_LEVEL}}": app.grade_level || '-',
@@ -166,7 +166,7 @@ window.generateAdmissionPDF = async function(appId) {
       action: 'generate_pdf',
       templateId: templateId,
       pdfFolderId: folderId,
-      fileName: `ใบสมัคร_${app.grade_level || 'ม.1'}_${app.first_name}_${app.last_name}`,
+      fileName: `ใบสมัคร_${app.app_id}_${fullName}`,
       existingPdfUrl: app.pdf_url || null,   // ให้ GAS ลบ/ทับไฟล์เดิม ไม่สร้างซ้ำ (เหมือนระบบเยี่ยมบ้าน)
       replacements: replacements
     };

@@ -82,6 +82,7 @@ async function init() {
     renderPlans();
     fillStudentInfo();        
     initAddressAutocomplete(); 
+    await initGuardianTools();
 
   } catch (e) {
     console.error('[apply-form] init error:', e);
@@ -275,6 +276,98 @@ function fillStudentInfo() {
   }
 }
 
+/* ---------- ผู้ปกครอง: คัดลอกจากบิดา/มารดา + ความเกี่ยวข้อง (Tom Select) ---------- */
+let relationTS = null;
+const jobTS = {};
+
+async function loadSettingOptions(cat) {
+  try {
+    const { data, error } = await sb.from('settings').select('value,label')
+      .eq('category', cat).eq('is_active', true).order('sort_order', { ascending: true });
+    if (error) throw error;
+    return [...new Set((data || []).map(o => (o.label || o.value || '').trim()).filter(Boolean))];
+  } catch (e) { console.warn('โหลดตัวเลือก ' + cat + ' ไม่สำเร็จ:', e); return []; }
+}
+
+// dropdownParent:'body' + z-index สูง → รายการไม่ถูกการ์ด/ส่วนอื่นบัง
+function makeTS(id, opts) {
+  return new TomSelect('#' + id, {
+    options: opts.map(t => ({ value: t, text: t })),
+    create: true,            // พิมพ์เพิ่มเองได้
+    maxItems: 1,
+    persist: false,
+    placeholder: 'เลือกหรือพิมพ์เอง',
+    dropdownParent: 'body',
+    createFilter: v => v.trim().length > 0
+  });
+}
+
+function setTS(ts, v) {
+  if (!v) return ts.clear(true);
+  if (!ts.options[v]) ts.addOption({ value: v, text: v });
+  ts.setValue(v, true);
+}
+
+async function initGuardianTools() {
+  const $ = id => document.getElementById(id);
+  const s = state.student || {};
+
+  const [relOpts, jobOpts] = await Promise.all([loadSettingOptions('relation'), loadSettingOptions('job')]);
+
+  relationTS = makeTS('guardianRelation', relOpts);
+  jobTS.father = makeTS('fatherJob', jobOpts);
+  jobTS.mother = makeTS('motherJob', jobOpts);
+  jobTS.guardian = makeTS('guardianJob', jobOpts);
+
+  // ค่าเริ่มต้นจากข้อมูลนักเรียน
+  setTS(relationTS, s.guardian_relation || '');
+  setTS(jobTS.father, s.father_job || '');
+  setTS(jobTS.mother, s.mother_job || '');
+  setTS(jobTS.guardian, s.guardian_job || '');
+
+  // ติ๊กคัดลอกข้อมูลบิดา/มารดา
+  const GN = $('guardianName'), GP = $('guardianPhone');
+  const src = {
+    father: { name: $('fatherName'), phone: $('fatherPhone'), rel: 'บิดา' },
+    mother: { name: $('motherName'), phone: $('motherPhone'), rel: 'มารดา' }
+  };
+  const cbF = $('copyFather'), cbM = $('copyMother');
+  let backup = null, active = null;
+
+  const lock = on => {
+    [GN, GP].forEach(el => { el.readOnly = on; el.classList.toggle('readonly-field', on); });
+    [jobTS.guardian, relationTS].forEach(ts => {
+      on ? ts.lock() : ts.unlock();
+      ts.wrapper.classList.toggle('locked', on);
+    });
+  };
+  const sync = () => {
+    if (!active) return;
+    GN.value = src[active].name.value;
+    GP.value = src[active].phone.value;
+    setTS(jobTS.guardian, jobTS[active].getValue());
+  };
+  const apply = which => {
+    if (!active) backup = { name: GN.value, phone: GP.value, job: jobTS.guardian.getValue(), rel: relationTS.getValue() };
+    active = which; sync(); setTS(relationTS, src[which].rel); lock(true);
+  };
+  const release = () => {
+    active = null; lock(false);
+    if (backup) { GN.value = backup.name; GP.value = backup.phone; setTS(jobTS.guardian, backup.job); setTS(relationTS, backup.rel); }
+    backup = null;
+  };
+
+  cbF.addEventListener('change', () => { if (cbF.checked) { cbM.checked = false; apply('father'); } else release(); });
+  cbM.addEventListener('change', () => { if (cbM.checked) { cbF.checked = false; apply('mother'); } else release(); });
+
+  // แก้ข้อมูลบิดา/มารดาหลังติ๊ก → ผู้ปกครองตามทันที
+  ['father', 'mother'].forEach(k => {
+    src[k].name.addEventListener('input', () => { if (active === k) sync(); });
+    src[k].phone.addEventListener('input', () => { if (active === k) sync(); });
+    jobTS[k].on('change', () => { if (active === k) sync(); });
+  });
+}
+
 /* ---------- Address Auto Complete & Fill Address ---------- */
 function initAddressAutocomplete() {
   if (!window.jQuery || !jQuery.Thailand) {
@@ -450,6 +543,7 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
       guardian_name:  document.getElementById('guardianName').value.trim(),
       guardian_job:   document.getElementById('guardianJob').value.trim(),
       guardian_phone: document.getElementById('guardianPhone').value.trim(),
+      guardian_relation: document.getElementById('guardianRelation').value.trim(),
       photo_url: photoUrl
     };
 

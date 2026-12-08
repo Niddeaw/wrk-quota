@@ -125,6 +125,12 @@ function renderTable(apps) {
     else if (a.status === 'REJECTED') badge = `<span class="px-2 py-1 bg-rose-100 text-rose-700 rounded text-xs font-bold"><i class="bx bx-x"></i> ไม่อนุมัติ</span>`;
     else badge = `<span class="px-2 py-1 bg-amber-100 text-amber-700 rounded text-xs font-bold"><i class="bx bxs-time"></i> รอตรวจ</span>`;
 
+    const appIdEsc = Utils.escapeHtml(a.app_id);
+    const pdfActions = a.pdf_url
+      ? `<a href="${Utils.escapeHtml(a.pdf_url)}" target="_blank" rel="noopener" title="ดูไฟล์ PDF" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors"><i class="bx bx-show"></i></a>
+         <button type="button" onclick="printPdf('${appIdEsc}')" title="รีเฟรช (สร้าง PDF ใหม่)" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors"><i class="bx bx-refresh"></i></button>`
+      : `<button type="button" onclick="printPdf('${appIdEsc}')" title="พิมพ์ PDF" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-600 transition-colors"><i class="bx bx-printer"></i></button>`;
+
     return `
       <tr class="hover:bg-blue-50 transition-colors">
         <td class="font-mono font-bold text-blue-600">${a.app_id}</td>
@@ -133,9 +139,12 @@ function renderTable(apps) {
         <td class="font-bold">${Utils.formatGrade(a.gpa)}</td>
         <td>${badge}</td>
         <td>
-          <button onclick='openModal(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="px-3 py-1.5 pill pill-blue transition-colors">
-            <i class="bx bx-show"></i> ดูข้อมูล
-          </button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick='openModal(${JSON.stringify(a).replace(/'/g, "&#39;")})' class="px-3 py-1.5 pill pill-blue transition-colors">
+              <i class="bx bx-detail"></i> รายละเอียด
+            </button>
+            ${pdfActions}
+          </div>
         </td>
       </tr>
     `;
@@ -143,6 +152,7 @@ function renderTable(apps) {
 
   dtTable = new DataTable('#appsTable', {
     pageLength: 10,
+    columnDefs: [{ targets: -1, orderable: false }],
     language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } }
   });
 }
@@ -195,4 +205,11 @@ async function updateStatus(id, status) {
   Swal.fire({ icon: 'success', title: 'อัปเดตสถานะแล้ว', timer: 1000, showConfirmButton: false });
   closeModal();
   loadDashboardData();
+}
+
+// เปิดหน้าสร้าง PDF (print.html) แล้วรีโหลดตารางเมื่อกลับมาที่แท็บนี้ เพื่อให้ปุ่มเปลี่ยนเป็นไอคอนดวงตา
+function printPdf(appId) {
+  const w = window.open('print.html?id=' + encodeURIComponent(appId), '_blank');
+  if (!w) return Swal.fire('ถูกบล็อก', 'เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up', 'warning');
+  window.addEventListener('focus', () => setTimeout(loadDashboardData, 800), { once: true });
 }
