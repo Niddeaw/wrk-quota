@@ -22,18 +22,26 @@
 </head>
 <body class="min-h-screen flex text-slate-800">
 
-  <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-blue-700 to-blue-900 text-white flex-col justify-center items-center p-12 relative overflow-hidden">
-    <div class="absolute top-0 left-0 w-full h-full opacity-10">
-      <i class="bx bxs-graduation text-[300px] absolute -top-10 -left-10 rotate-12"></i>
-      <i class="bx bxs-school text-[200px] absolute bottom-10 right-10 -rotate-12"></i>
-    </div>
+  <!-- 🌟 ส่วนด้านซ้าย: ปรับเป็นรูปภาพ Background พร้อม Overlay สีน้ำเงิน -->
+  <div class="hidden lg:flex w-1/2 relative flex-col justify-center items-center p-12 overflow-hidden bg-blue-900">
+    
+    <!-- รูปภาพ Background (您可以เปลี่ยน URL รูปภาพตรงนี้เป็นรูปโรงเรียนของคุณ) -->
+    <img src="https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=2070&auto=format&fit=crop" 
+         alt="Background" 
+         class="absolute inset-0 w-full h-full object-cover object-center z-0">
+    
+    <!-- Overlay สีน้ำเงินเพื่อให้ตัวหนังสือสีขาวอ่านง่าย -->
+    <div class="absolute inset-0 bg-gradient-to-br from-blue-900/90 to-blue-900/60 z-0"></div>
+
+    <!-- เนื้อหา (โลโก้และข้อความ) อยู่ด้านหน้าสุด -->
     <div class="relative z-10 text-center">
       <img src="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png" alt="WRK Logo" class="w-32 h-32 mx-auto mb-6 glass-card rounded-3xl p-2 shadow-2xl">
-      <h1 class="text-4xl font-bold mb-4">ระบบรับสมัครนักเรียนรอบโควตา</h1>
-      <p class="text-blue-200 text-lg">โรงเรียนวัดไร่ขิงวิทยา | ปีการศึกษา 2570</p>
+      <h1 class="text-4xl font-bold mb-4 text-white">ระบบรับสมัครนักเรียนรอบโควตา</h1>
+      <p class="text-blue-100 text-lg font-medium">โรงเรียนวัดไร่ขิงวิทยา | ปีการศึกษา 2570</p>
     </div>
   </div>
 
+  <!-- ส่วนด้านขวา: ฟอร์มล็อกอิน -->
   <div class="w-full lg:w-1/2 flex items-center justify-center p-6">
     <div class="w-full max-w-md glass-card rounded-3xl shadow-xl p-8">
       
