@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>กำลังสร้าง PDF... | โรงเรียนวัดไร่ขิงวิทยา</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }</script>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Anuphan', sans-serif; }
+  </style>
+  <link rel="stylesheet" href="assets/css/admin-ui.css">
+</head>
+<body class="min-h-screen flex items-center justify-center text-gray-800 p-4">
+  
+  <div class="text-center bg-white p-10 rounded-3xl shadow-sm border border-gray-200 max-w-md w-full">
+    <div id="loadingState">
+      <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="bx bxs-file-pdf text-4xl animate-pulse"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">กำลังเตรียมไฟล์ PDF</h2>
+      <p class="text-gray-500 mb-6">ระบบกำลังดึงข้อมูลใบสมัครและสร้างเอกสารผ่าน Google Apps Script</p>
+      <div class="w-full bg-gray-100 rounded-full h-2 mb-2 overflow-hidden">
+        <div class="bg-blue-600 h-2 rounded-full w-1/2 animate-pulse"></div>
+      </div>
+      <p class="text-xs text-gray-400">กรุณารอสักครู่...</p>
+    </div>
+
+    <div id="doneState" class="hidden">
+      <div class="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="bx bxs-check-circle text-4xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">สร้างไฟล์ PDF เรียบร้อย</h2>
+      <p id="doneMsg" class="text-gray-500 mb-6">ไฟล์ PDF เปิดในแท็บใหม่แล้ว</p>
+      <div class="flex gap-2 justify-center">
+        <a id="openPdfBtn" href="#" target="_blank" rel="noopener" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition-colors"><i class="bx bxs-file-pdf mr-2"></i>เปิดไฟล์ PDF</a>
+        <button onclick="window.close()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2.5 px-6 rounded-xl transition-colors">ปิดหน้านี้</button>
+      </div>
+    </div>
+
+    <div id="errorState" class="hidden">
+      <div class="w-20 h-20 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-6">
+        <i class="bx bxs-error text-4xl"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">เกิดข้อผิดพลาด</h2>
+      <p id="errorMessage" class="text-gray-500 mb-6">ไม่สามารถสร้างไฟล์ PDF ได้</p>
+      <button onclick="window.close()" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-2.5 px-6 rounded-xl transition-colors">ปิดหน้านี้</button>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/pdf_generator.js"></script>
+
+  <script>
+    (async () => {
+      const id = new URLSearchParams(location.search).get('id');
+      
+      if (!id) {
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('errorState').classList.remove('hidden');
+        document.getElementById('errorMessage').textContent = 'ไม่พบรหัสใบสมัคร (ID)';
+        return;
+      }
+
+      // เรียกใช้ฟังก์ชันสร้าง PDF
+      const success = await window.generateAdmissionPDF(id);
+
+      if (success) {
+        document.getElementById('loadingState').classList.add('hidden');
+        document.title = 'สร้าง PDF เรียบร้อย';
+        const url = window.lastPdfUrl || '#';
+        document.getElementById('openPdfBtn').href = url;
+        if (window.lastPdfOpened) {
+          window.close();   // ปิดหน้าสร้าง PDF อัตโนมัติ (ใช้ได้เมื่อหน้านี้ถูกเปิดด้วยปุ่มพิมพ์)
+          // ถ้าเบราว์เซอร์ไม่ยอมให้ปิด จะแสดงหน้าสำเร็จพร้อมปุ่มปิดแทน
+          setTimeout(() => document.getElementById('doneState').classList.remove('hidden'), 400);
+        } else {
+          document.getElementById('doneMsg').textContent = 'เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณากดปุ่มเพื่อเปิดไฟล์ PDF';
+          document.getElementById('doneState').classList.remove('hidden');
+        }
+        return;
+      }
+      
+      if (!success) {
+        // ถ้าล้มเหลว ให้แสดงหน้า Error
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('errorState').classList.remove('hidden');
+        
+        // ดึงข้อความ Error จาก SweetAlert (ถ้ามี)
+        const swalText = document.querySelector('.swal2-html-container');
+        if (swalText) {
+          document.getElementById('errorMessage').textContent = swalText.textContent;
+          Swal.close(); // ปิด SweetAlert
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

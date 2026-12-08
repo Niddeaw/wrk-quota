@@ -1,0 +1,95 @@
+@import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap');
+
+* { font-family: 'Anuphan', sans-serif; }
+.swal2-container { backdrop-filter: blur(5px); }
+input, select, textarea { font-size: 16px; }
+/* Boxicons ค่าเริ่มต้น 1.5rem → ให้ขนาดตามตัวอักษรรอบข้างเหมือน icon เดิม (text-xl ฯลฯ ยังใช้ได้) */
+i.bx { font-size: 1.2em; line-height: 1; vertical-align: -0.14em; }
+
+/* =========================================
+   THEME (BLUE) - ตามโครงสร้างของ admin-template.html
+========================================= */
+body {
+  background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 50%, #E0E7FF 100%);
+  color: #1E293B; overflow-x: hidden;
+}
+.dark body, body.dark { background: linear-gradient(135deg, #111827 0%, #1F2937 50%, #1E1B4B 100%); color: #E5E7EB; }
+
+/* ---------- Sidebar (ทุกหน้า) ---------- */
+.sidebar-gradient, aside#sidebar {
+  background: linear-gradient(180deg, #3B82F6 0%, #2563EB 48%, #1D4ED8 100%) !important; color: #fff;
+}
+.dark .sidebar-gradient, .dark aside#sidebar { background: linear-gradient(180deg, #1E3A8A 0%, #1E40AF 100%) !important; }
+aside#sidebar { border: 0 !important; box-shadow: 0 10px 25px rgba(29, 78, 216, .2); }
+aside#sidebar > div:first-child { border-color: rgba(255, 255, 255, .2) !important; }
+aside#sidebar .text-blue-700, aside#sidebar .text-blue-400 { color: #fff !important; }
+aside#sidebar p.text-gray-400, aside#sidebar p.text-blue-200 { color: #DBEAFE !important; }
+.sidebar-item { transition: all .2s ease; color: #EFF6FF; }
+.sidebar-item:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+aside#sidebar a { color: #EFF6FF !important; transition: all .2s ease; }
+aside#sidebar a:hover { background: rgba(255, 255, 255, .18) !important; color: #fff !important; }
+.sidebar-item.active, aside#sidebar a.sidebar-item.active, aside#sidebar a.bg-blue-50 {
+  background: #fff !important; color: #1D4ED8 !important; font-weight: 600; box-shadow: 0 4px 12px rgba(29, 78, 216, .2);
+}
+.sidebar-item.active i, aside#sidebar a.bg-blue-50 i { color: #1D4ED8 !important; }
+.dark .sidebar-item.active, .dark aside#sidebar a.bg-blue-50 { background: #3B82F6 !important; color: #fff !important; }
+.dark .sidebar-item.active i, .dark aside#sidebar a.bg-blue-50 i { color: #fff !important; }
+#sidebar.lg\:w-20 .sidebar-label, #sidebar.lg\:w-20 #sidebarText, #sidebar.lg\:w-20 #menuTitle { display: none !important; }
+#sidebar.lg\:w-20 .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
+#sidebar.lg\:w-20 .sidebar-item i { margin-right: 0 !important; }
+
+/* ---------- Header ---------- */
+header.sticky { background: rgba(255, 255, 255, .92) !important; border-color: #BFDBFE !important; backdrop-filter: blur(8px); }
+.dark header.sticky { background: rgba(31, 41, 55, .92) !important; border-color: #1E3A8A !important; }
+.navbar-hero-bg {
+  background-image: linear-gradient(90deg, rgba(239, 246, 255, .97) 0%, rgba(239, 246, 255, .82) 36%, rgba(239, 246, 255, 0) 68%), var(--hero, linear-gradient(135deg, #DBEAFE, #E0E7FF));
+  background-size: cover; background-position: right center; padding-bottom: 3.5rem;
+}
+.dark .navbar-hero-bg { background-image: linear-gradient(90deg, rgba(17, 24, 39, .97) 0%, rgba(17, 24, 39, .85) 50%, rgba(30, 58, 138, .5) 100%); }
+#view-dashboard { margin-top: -3rem; position: relative; z-index: 5; }
+/* ตัดเฉพาะแนวนอน โดยไม่ตัดการ์ดที่ซ้อนขึ้นไปบน Header */
+main { overflow-x: clip; }
+.title-navy { color: #1E3A8A; }
+.dark .title-navy { color: #F3F4F6; }
+.title-accent { background: linear-gradient(90deg, #2563EB, #38BDF8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.th-poster { background: #DBEAFE; }
+
+/* ---------- ไอคอนนูน ---------- */
+.raised-icon-blue   { background: linear-gradient(145deg, #60A5FA, #2563EB); box-shadow: 0 6px 14px rgba(37, 99, 235, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+.raised-icon-green  { background: linear-gradient(145deg, #4ADE80, #16A34A); box-shadow: 0 6px 14px rgba(22, 163, 74, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+.raised-icon-orange { background: linear-gradient(145deg, #FBBF24, #EA580C); box-shadow: 0 6px 14px rgba(234, 88, 12, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+.raised-icon-red    { background: linear-gradient(145deg, #F87171, #DC2626); box-shadow: 0 6px 14px rgba(220, 38, 38, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+.raised-icon-purple { background: linear-gradient(145deg, #A78BFA, #7C3AED); box-shadow: 0 6px 14px rgba(124, 58, 237, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+.raised-icon-teal   { background: linear-gradient(145deg, #2DD4BF, #0D9488); box-shadow: 0 6px 14px rgba(13, 148, 136, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
+
+/* ---------- การ์ด ---------- */
+.glass-card { background: rgba(255, 255, 255, .96); backdrop-filter: blur(8px); border: 1px solid rgba(147, 197, 253, .5); box-shadow: 0 6px 20px rgba(37, 99, 235, .07); }
+.dark .glass-card { background: rgba(31, 41, 55, .96); border-color: rgba(55, 65, 81, .8); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+main .rounded-2xl.border.bg-white { border-color: rgba(147, 197, 253, .5); box-shadow: 0 6px 20px rgba(37, 99, 235, .07); }
+
+/* ---------- ตาราง ---------- */
+main thead, main thead tr, main thead th { background: #DBEAFE !important; color: #1E3A8A !important; }
+.dark main thead, .dark main thead tr, .dark main thead th { background: #1E3A8A !important; color: #E5E7EB !important; }
+main tbody tr:hover { background: #EFF6FF; }
+.dark main tbody tr:hover { background: rgba(30, 58, 138, .3); }
+
+/* ---------- ปุ่ม pill ---------- */
+.pill { padding: .2rem .65rem; font-size: 11px; font-weight: 600; border-radius: 9999px; transition: background .15s; }
+.pill-blue   { background: #DBEAFE; color: #1D4ED8; } .pill-blue:hover   { background: #BFDBFE; }
+.pill-violet { background: #EDE9FE; color: #6D28D9; } .pill-violet:hover { background: #DDD6FE; }
+.pill-green  { background: #D1FAE5; color: #047857; } .pill-green:hover  { background: #A7F3D0; }
+.pill-red    { background: #FFE4E6; color: #BE123C; } .pill-red:hover    { background: #FECDD3; }
+
+/* ---------- ฟอร์ม ---------- */
+.inp { width: 100%; padding: .625rem .875rem; border-radius: .75rem; border: 1px solid #D1D5DB; background: #FFF; outline: none; transition: all .2s; }
+.dark .inp { background: #374151; border-color: #4B5563; color: #F3F4F6; }
+.inp:focus, .ta-input:focus { border-color: #3B82F6 !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, .15) !important; }
+input[type=checkbox], input[type=radio] { accent-color: #2563EB !important; }
+.bg-\[\#465fff\] { background-color: #2563EB !important; }
+.hover\:bg-\[\#3641f5\]:hover { background-color: #1D4ED8 !important; }
+.text-\[\#465fff\], .text-\[\#3641f5\] { color: #2563EB !important; }
+.tab-btn.active { border-bottom-color: #2563EB !important; color: #2563EB !important; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #EFF6FF; }
+::-webkit-scrollbar-thumb { background: #93C5FD; border-radius: 99px; }

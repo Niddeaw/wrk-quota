@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการรายชื่อนักเรียน ม.3 | โรงเรียนวัดไร่ขิงวิทยา</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
+  </script>
+  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <!-- ใช้ XLSX สำหรับอ่าน Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style> body { font-family: 'Anuphan', sans-serif; } </style>
+</head>
+
+<body class="min-h-screen flex text-gray-800 dark:text-gray-200 transition-colors duration-300">
+
+  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden"></div>
+
+  <aside id="sidebar" class="sidebar-gradient text-white w-64 shrink-0 fixed inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-all duration-300 flex flex-col justify-between shadow-xl overflow-y-auto overflow-x-hidden">
+    <div>
+      <!-- Logo Area -->
+      <div class="flex items-center justify-center h-20 border-b border-white/20 px-4 shrink-0">
+        <img src="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png" alt="Logo" class="h-10 shrink-0 bg-white/90 rounded-xl p-1 shadow-md">
+        <span id="sidebarText" class="text-xl font-bold ml-3 whitespace-nowrap overflow-hidden transition-all duration-300">วัดไร่ขิงวิทยา</span>
+      </div>
+
+      <!-- Menu Items -->
+      <div class="flex-1 px-3 py-6 space-y-2">
+        <p id="menuTitle" class="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-4 px-3 transition-opacity">เมนูหลัก</p>
+        
+        <a href="admin.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-dashboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">แดชบอร์ด</span>
+        </a>
+        <a href="admin-students.html" class="sidebar-item active w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-pin w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการรายชื่อ ม.3</span>
+        </a>
+        <a data-super-only href="admin-staff.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-account w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการเจ้าหน้าที่</span>
+        </a>
+        <a data-super-only href="admin-settings.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-slider-alt w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">ตั้งค่าระบบ</span>
+        </a>
+        <a data-super-only href="admin-logs.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-clipboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">บันทึกการใช้งาน</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Logout Button -->
+    <div class="p-4">
+      <button onclick="Auth.logout()" class="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
+        <i class="bx bx-power-off"></i> <span class="sidebar-label">ออกจากระบบ</span>
+      </button>
+    </div>
+  </aside>
+
+  <div id="mainContent" class="flex-1 flex flex-col min-w-0 lg:ml-64 transition-all duration-300">
+    <header class="navbar-hero-bg border-b border-blue-200/80 shadow-sm relative">
+      <div class="max-w-7xl mx-auto px-4 lg:px-6 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-4">
+            <button onclick="toggleSidebar()" class="lg:hidden p-2 w-10 h-10 rounded-xl bg-white/90 text-blue-600 shadow-sm border border-blue-200"><i class="bx bx-menu"></i></button>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-xs font-semibold shadow-sm"><i class="bx bxs-school"></i> โรงเรียนวัดไร่ขิงวิทยา</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 text-xs font-medium text-slate-700 dark:text-gray-200 shadow-sm">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i class="bx bxs-calendar"></i></span>
+              <span id="liveDateDisplay">-</span>
+              <span class="text-slate-300">|</span>
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i class="bx bxs-time"></i></span>
+              <span id="liveClockDisplay">--:--:-- น.</span>
+            </div>
+            <div class="flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 shadow-sm">
+              <div class="w-7 h-7 rounded-full raised-icon-blue text-white flex items-center justify-center"><i class="bx bxs-user text-xs"></i></div>
+              <div class="text-xs leading-tight">
+                <div class="font-bold text-slate-800 dark:text-white" id="adminName">-</div>
+                <div class="text-[10px] text-blue-600" id="adminRole">ผู้ดูแลระบบ</div>
+              </div>
+            </div>
+            <button onclick="Auth.changePasswordDialog()" class="w-10 h-10 rounded-xl bg-white/95 border border-blue-200/70 text-blue-600 shadow-sm hover:bg-blue-50 flex items-center justify-center"><i class="bx bxs-key"></i></button>
+          </div>
+        </div>
+        <div class="py-2 flex items-center gap-3.5">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-lg shrink-0 border-2 border-blue-300">
+            <i class="bx bxs-user-pin text-2xl sm:text-3xl text-amber-400"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight title-navy">จัดการ<span class="title-accent">รายชื่อนักเรียน ม.3</span></h1>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-gray-300 italic">นำเข้า ตรวจสอบ และกำหนดสิทธิ์การสมัครของนักเรียน ม.3 เดิม</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 md:p-6">
+      <div class="max-w-7xl mx-auto w-full -mt-12 relative z-[5]">
+        
+        <!-- Toolbar -->
+        <div class="glass-card rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <button onclick="downloadStudentTemplate()" class="px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors text-sm">
+              <i class="bx bx-download mr-1"></i> ดาวน์โหลดแม่แบบ
+            </button>
+            <input type="file" id="importFile" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportFile(this)">
+            <button onclick="document.getElementById('importFile').click()" class="px-4 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors text-sm shadow-lg shadow-blue-500/30">
+              <i class="bx bx-import mr-1"></i> นำเข้าไฟล์ Excel/CSV
+            </button>
+          </div>
+          
+          <div class="flex items-center gap-2 w-full md:w-auto">
+            <input type="text" id="searchInput" onkeyup="filterTable()" placeholder="ค้นหารหัส/ชื่อ..." class="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm w-full md:w-64">
+            <select id="statusFilter" onchange="filterTable()" class="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+              <option value="">ทุกสถานะ</option>
+              <option value="ALLOW">สมัครได้ (ALLOW)</option>
+              <option value="BLOCK">ห้ามสมัคร (BLOCK)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-xs font-bold border-b border-gray-200 dark:border-gray-700 whitespace-nowrap">
+                  <th class="px-4 py-3">รหัสนักเรียน</th>
+                  <th class="px-4 py-3">ชื่อ-สกุล</th>
+                  <th class="px-4 py-3 text-center">ห้อง</th>
+                  <th class="px-4 py-3 text-center">GPA</th>
+                  <th class="px-4 py-3 text-center">คณิต</th>
+                  <th class="px-4 py-3 text-center">วิทย์</th>
+                  <th class="px-4 py-3 text-center">Eng</th>
+                  <th class="px-4 py-3 text-center">สถานะ</th>
+                  <th class="px-4 py-3 text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody" class="text-sm divide-y divide-gray-100 dark:divide-gray-700">
+                <tr><td colspan="9" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลดข้อมูล...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: แก้ไขข้อมูลนักเรียน -->
+  <div id="editModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onclick="closeEditModal()"></div>
+    <div class="relative bg-white dark:bg-gray-800 w-full max-w-2xl mx-auto mt-10 md:mt-20 rounded-2xl shadow-2xl p-6 h-[80vh] overflow-y-auto">
+      <div class="flex justify-between items-center mb-6 sticky top-0 bg-white dark:bg-gray-800 pb-3 border-b border-gray-100">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-white">แก้ไขข้อมูล: <span id="editStudentName" class="text-blue-600"></span></h3>
+        <button onclick="closeEditModal()" class="text-gray-400 hover:text-red-500"><i class="bx bx-x text-xl"></i></button>
+      </div>
+      
+      <form id="editForm" class="space-y-4">
+        <input type="hidden" id="editId">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">GPA</label>
+            <input type="number" step="0.01" id="editGpa" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">สถานะการสมัคร</label>
+            <select id="editStatus" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg">
+              <option value="ALLOW">✅ สมัครได้</option>
+              <option value="BLOCK">❌ ห้ามสมัคร</option>
+            </select>
+          </div>
+          <div class="col-span-2" id="blockReasonBox" style="display:none;">
+            <label class="block text-xs font-bold text-rose-700 mb-1">เหตุผลที่ห้ามสมัคร (เช่น ติด 0, ติด ร)</label>
+            <input type="text" id="editBlockReason" class="w-full px-3 py-2 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg">
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100">
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">คณิตศาสตร์</label><input type="number" step="0.01" id="editMath" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">วิทยาศาสตร์</label><input type="number" step="0.01" id="editScience" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">คอมพิวเตอร์</label><input type="number" step="0.01" id="editComputer" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">สังคมศึกษาฯ</label><input type="number" step="0.01" id="editSocial" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">สุขศึกษาฯ</label><input type="number" step="0.01" id="editPe" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">ศิลปะ</label><input type="number" step="0.01" id="editArt" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">การงานอาชีพ</label><input type="number" step="0.01" id="editCareer" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">ภาษาจีน</label><input type="number" step="0.01" id="editChinese" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+          <div><label class="block text-xs font-bold text-gray-700 mb-1">ภาษาอังกฤษ</label><input type="number" step="0.01" id="editEnglish" class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-4">
+          <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg font-bold">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-bold shadow-lg">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/students.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+</body>
+</html>
