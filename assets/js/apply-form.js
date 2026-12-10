@@ -1,8 +1,10 @@
 /* ============================================================
-   apply-form.js — ฉบับสมบูรณ์ (SweetAlert & บังคับอัปโหลดรูป)
+   apply-form.js — ฉบับสมบูรณ์ (AutoComplete, TomSelect, Edit Mode)
    ============================================================ */
 
 const AUTH_USER = Auth.requireAuth(null, ['STUDENT']);
+const EDIT_MODE = new URLSearchParams(location.search).get('edit') === '1';
+let editAppId = null;
 
 const SUBJECTS = [
   { key: 'gpa',      label: 'GPA รวม' },
@@ -37,6 +39,7 @@ const state = {
   backupPlan: null,
   photoBase64: null,
   gasUrl: null,
+  gasFolderId: null, // 🌟 เพิ่มตัวแปรเก็บ Folder ID
   submitted: false
 };
 
@@ -46,13 +49,15 @@ if (AUTH_USER) init();
 
 async function init() {
   try {
-    try {
-      const isOpen = await Utils.getSystemStatus();
-      if (!isOpen) {
-        await Swal.fire({ icon: 'info', title: 'ระบบปิดรับสมัคร', text: 'กรุณาติดต่อฝ่ายทะเบียน', confirmButtonText: 'กลับหน้าหลัก' });
-        return (window.location.href = 'dashboard.html');
-      }
-    } catch (e) { console.warn('getSystemStatus failed:', e); }
+    if (!EDIT_MODE) {
+      try {
+        const isOpen = await Utils.getSystemStatus();
+        if (!isOpen) {
+          await Swal.fire({ icon: 'info', title: 'ระบบปิดรับสมัคร', text: 'กรุณาติดต่อฝ่ายทะเบียน', confirmButtonText: 'กลับหน้าหลัก' });
+          return (window.location.href = 'dashboard.html');
+        }
+      } catch (e) { console.warn('getSystemStatus failed:', e); }
+    }
 
     const student = await loadStudent();
     state.student = student;
@@ -62,9 +67,22 @@ async function init() {
       return (window.location.href = 'dashboard.html');
     }
 
-    const { data: existingRows } = await sb.from('applications').select('id,app_id').eq('student_code', student.student_code).limit(1);
+    const { data: existingRows } = await sb.from('applications').select('id,app_id,status').eq('student_code', student.student_code).limit(1);
+    
     if (existingRows && existingRows.length > 0) {
-      await Swal.fire({ icon: 'info', title: 'ส่งใบสมัครแล้ว', html: `คุณได้ส่งใบสมัครแล้ว (เลขที่: <b>${existingRows[0].app_id || '-'}</b>)`, confirmButtonText: 'ดูสถานะ' });
+      const existing = existingRows[0];
+      if (!EDIT_MODE) {
+        await Swal.fire({ icon: 'info', title: 'ส่งใบสมัครแล้ว', html: `คุณได้ส่งใบสมัครแล้ว (เลขที่: <b>${existing.app_id || '-'}</b>)`, confirmButtonText: 'ดูสถานะ' });
+        return (window.location.href = 'dashboard.html');
+      } else {
+        if (existing.status === 'APPROVED') {
+          await Swal.fire({ icon: 'warning', title: 'แก้ไขไม่ได้', text: 'ใบสมัครได้รับการอนุมัติแล้ว ไม่สามารถแก้ไขข้อมูลได้', confirmButtonText: 'กลับหน้าหลัก' });
+          return (window.location.href = 'dashboard.html');
+        }
+        editAppId = existing.id;
+      }
+    } else if (EDIT_MODE) {
+      await Swal.fire({ icon: 'warning', title: 'ไม่พบข้อมูล', text: 'ไม่พบใบสมัครของคุณในระบบ', confirmButtonText: 'กลับหน้าหลัก' });
       return (window.location.href = 'dashboard.html');
     }
 
@@ -75,14 +93,27 @@ async function init() {
       state.plans = await Utils.getStudyPlans(false);
     }
 
-    const { data: gasCfg } = await sb.from('system_config').select('value').eq('key', 'GAS_URL').limit(1);
-    state.gasUrl = gasCfg && gasCfg[0] ? gasCfg[0].value : null;
+    // 🌟 ดึง GAS_URL และ PHOTO_UPLOAD_FOLDER (ตรงกับที่ตั้งค่าใน admin-settings.html)
+    const { data: gasCfg } = await sb.from('system_config').select('key,value').in('key', ['GAS_URL', 'PHOTO_UPLOAD_FOLDER']);
+    if (gasCfg) {
+      gasCfg.forEach(c => {
+        if (c.key === 'GAS_URL') state.gasUrl = c.value;
+        if (c.key === 'PHOTO_UPLOAD_FOLDER') state.gasFolderId = c.value;
+      });
+    }
+    console.log('GAS Config:', { url: state.gasUrl, folderId: state.gasFolderId });
 
     renderScores();
     renderPlans();
-    fillStudentInfo();        
-    initAddressAutocomplete(); 
-    await initGuardianTools();
+    fillStudentInfo();
+    initTomSelects();
+    initAddressAutocomplete();
+
+    if (EDIT_MODE) {
+      await loadExistingApplication();
+      document.getElementById('submitBtn').innerHTML = '<i class="bx bx-save mr-2"></i> บันทึกการแก้ไข';
+      document.title = "แก้ไขใบสมัคร | โรงเรียนวัดไร่ขิงวิทยา";
+    }
 
   } catch (e) {
     console.error('[apply-form] init error:', e);
@@ -132,7 +163,7 @@ function normalizeStudentData(student) {
   return normalized;
 }
 
-/* ---------- Scores ---------- */
+/* ---------- Render คะแนน ---------- */
 function renderScores() {
   const s = state.student;
   const grid = document.getElementById('scoresGrid');
@@ -148,7 +179,7 @@ function renderScores() {
   }).join('');
 }
 
-/* ---------- Eligibility & Plans ---------- */
+/* ---------- จัดการแผนการเรียน ---------- */
 function checkEligibility(plan, student) {
   const checks = [
     { key: 'min_gpa',      label: 'GPA',     score: student.gpa },
@@ -210,10 +241,6 @@ function renderPlans() {
       state.primaryPlan = e.target.value;
       document.querySelectorAll('.primary-plan-option').forEach(c => c.classList.remove('selected'));
       e.target.closest('.primary-plan-option')?.classList.add('selected');
-      
-      // ซ่อนข้อความแจ้งเตือนเมื่อผู้ใช้เลือกแผนแล้ว (ถึงแม้จะเปลี่ยนไปใช้ SweetAlert แต่ซ่อนไว้เพื่อความสะอาด)
-      const errEl = document.getElementById('errPrimary');
-      if (errEl) errEl.classList.add('hidden');
 
       const selectedPlan = state.plans.find(p => String(p.id) === String(state.primaryPlan));
       const isEngChinese = selectedPlan && (
@@ -242,29 +269,22 @@ function renderPlans() {
   });
 }
 
-/* ---------- Fill Student Info (ข้อมูลทั่วไป) ---------- */
+/* ---------- เติมข้อมูลส่วนตัวนักเรียน ---------- */
 function fillStudentInfo() {
   const s = state.student;
   const $ = id => document.getElementById(id);
 
-  // ข้อมูลส่วนตัว
   $('studentFullName').value = s.full_name || s.name || '';
-  $('studentRoom').value     = s.room ? `ม.3/${s.room}` : '';
+  $('studentRoom').value     = s.room ? (String(s.room).includes('ม.') ? s.room : `ม.3/${s.room}`) : '';
   $('roStudentCode').value   = s.student_code || '';
   $('roCitizenId').value     = s.citizen_id || '';
   $('studentPhone').value    = s.phone || s.student_phone || '';
 
-  // ข้อมูลครอบครัว
   $('fatherName').value  = s.father_name || '';
-  $('fatherJob').value   = s.father_job || '';
   $('fatherPhone').value = s.father_phone || '';
-
   $('motherName').value  = s.mother_name || '';
-  $('motherJob').value   = s.mother_job || '';
   $('motherPhone').value = s.mother_phone || '';
-
   $('guardianName').value  = s.guardian_name || '';
-  $('guardianJob').value   = s.guardian_job || '';
   $('guardianPhone').value = s.guardian_phone || '';
 
   if (s.photo_url) {
@@ -276,106 +296,68 @@ function fillStudentInfo() {
   }
 }
 
-/* ---------- ผู้ปกครอง: คัดลอกจากบิดา/มารดา + ความเกี่ยวข้อง (Tom Select) ---------- */
-let relationTS = null;
-const jobTS = {};
+/* ---------- TomSelect ---------- */
+function initTomSelects() {
+  const commonConfig = { create: true, sortField: { field: "text", direction: "asc" }, placeholder: "เลือกหรือพิมพ์เอง" };
+  
+  new TomSelect("#fatherJob", commonConfig);
+  new TomSelect("#motherJob", commonConfig);
+  new TomSelect("#guardianJob", commonConfig);
+  
+  new TomSelect("#guardianRelation", {
+    options: [
+      { value: 'บิดา', text: 'บิดา' },
+      { value: 'มารดา', text: 'มารดา' },
+      { value: 'ปู่/ย่า/ตา/ยาย', text: 'ปู่/ย่า/ตา/ยาย' },
+      { value: 'ลุง/ป้า/น้า/อา', text: 'ลุง/ป้า/น้า/อา' },
+      { value: 'พี่/น้อง', text: 'พี่/น้อง' },
+      { value: 'อื่นๆ', text: 'อื่นๆ' }
+    ],
+    create: true,
+    placeholder: "เลือกหรือพิมพ์เอง"
+  });
 
-async function loadSettingOptions(cat) {
-  try {
-    const { data, error } = await sb.from('settings').select('value,label')
-      .eq('category', cat).eq('is_active', true).order('sort_order', { ascending: true });
-    if (error) throw error;
-    return [...new Set((data || []).map(o => (o.label || o.value || '').trim()).filter(Boolean))];
-  } catch (e) { console.warn('โหลดตัวเลือก ' + cat + ' ไม่สำเร็จ:', e); return []; }
-}
+  const fCb = document.getElementById('copyFather');
+  const mCb = document.getElementById('copyMother');
 
-// dropdownParent:'body' + z-index สูง → รายการไม่ถูกการ์ด/ส่วนอื่นบัง
-function makeTS(id, opts) {
-  return new TomSelect('#' + id, {
-    options: opts.map(t => ({ value: t, text: t })),
-    create: true,            // พิมพ์เพิ่มเองได้
-    maxItems: 1,
-    persist: false,
-    placeholder: 'เลือกหรือพิมพ์เอง',
-    dropdownParent: 'body',
-    createFilter: v => v.trim().length > 0
+  const clearParent = () => {
+    document.getElementById('guardianName').value = '';
+    document.getElementById('guardianPhone').value = '';
+    const relTS = document.getElementById('guardianRelation').tomselect;
+    if (relTS) relTS.clear();
+  };
+
+  const copyFrom = (type) => {
+    const prefix = type === 'father' ? 'father' : 'mother';
+    document.getElementById('guardianName').value = document.getElementById(`${prefix}Name`).value;
+    document.getElementById('guardianPhone').value = document.getElementById(`${prefix}Phone`).value;
+    
+    const jobTS = document.getElementById(`${prefix}Job`).tomselect;
+    const parentJobTS = document.getElementById('guardianJob').tomselect;
+    if (jobTS && parentJobTS) parentJobTS.setValue(jobTS.getValue(), true);
+
+    const relTS = document.getElementById('guardianRelation').tomselect;
+    if (relTS) relTS.setValue(type === 'father' ? 'บิดา' : 'มารดา', true);
+  };
+
+  if (fCb) fCb.addEventListener('change', () => {
+    if (fCb.checked) { if (mCb) mCb.checked = false; copyFrom('father'); }
+    else clearParent();
+  });
+
+  if (mCb) mCb.addEventListener('change', () => {
+    if (mCb.checked) { if (fCb) fCb.checked = false; copyFrom('mother'); }
+    else clearParent();
   });
 }
 
-function setTS(ts, v) {
-  if (!v) return ts.clear(true);
-  if (!ts.options[v]) ts.addOption({ value: v, text: v });
-  ts.setValue(v, true);
-}
-
-async function initGuardianTools() {
-  const $ = id => document.getElementById(id);
-  const s = state.student || {};
-
-  const [relOpts, jobOpts] = await Promise.all([loadSettingOptions('relation'), loadSettingOptions('job')]);
-
-  relationTS = makeTS('guardianRelation', relOpts);
-  jobTS.father = makeTS('fatherJob', jobOpts);
-  jobTS.mother = makeTS('motherJob', jobOpts);
-  jobTS.guardian = makeTS('guardianJob', jobOpts);
-
-  // ค่าเริ่มต้นจากข้อมูลนักเรียน
-  setTS(relationTS, s.guardian_relation || '');
-  setTS(jobTS.father, s.father_job || '');
-  setTS(jobTS.mother, s.mother_job || '');
-  setTS(jobTS.guardian, s.guardian_job || '');
-
-  // ติ๊กคัดลอกข้อมูลบิดา/มารดา
-  const GN = $('guardianName'), GP = $('guardianPhone');
-  const src = {
-    father: { name: $('fatherName'), phone: $('fatherPhone'), rel: 'บิดา' },
-    mother: { name: $('motherName'), phone: $('motherPhone'), rel: 'มารดา' }
-  };
-  const cbF = $('copyFather'), cbM = $('copyMother');
-  let backup = null, active = null;
-
-  const lock = on => {
-    [GN, GP].forEach(el => { el.readOnly = on; el.classList.toggle('readonly-field', on); });
-    [jobTS.guardian, relationTS].forEach(ts => {
-      on ? ts.lock() : ts.unlock();
-      ts.wrapper.classList.toggle('locked', on);
-    });
-  };
-  const sync = () => {
-    if (!active) return;
-    GN.value = src[active].name.value;
-    GP.value = src[active].phone.value;
-    setTS(jobTS.guardian, jobTS[active].getValue());
-  };
-  const apply = which => {
-    if (!active) backup = { name: GN.value, phone: GP.value, job: jobTS.guardian.getValue(), rel: relationTS.getValue() };
-    active = which; sync(); setTS(relationTS, src[which].rel); lock(true);
-  };
-  const release = () => {
-    active = null; lock(false);
-    if (backup) { GN.value = backup.name; GP.value = backup.phone; setTS(jobTS.guardian, backup.job); setTS(relationTS, backup.rel); }
-    backup = null;
-  };
-
-  cbF.addEventListener('change', () => { if (cbF.checked) { cbM.checked = false; apply('father'); } else release(); });
-  cbM.addEventListener('change', () => { if (cbM.checked) { cbF.checked = false; apply('mother'); } else release(); });
-
-  // แก้ข้อมูลบิดา/มารดาหลังติ๊ก → ผู้ปกครองตามทันที
-  ['father', 'mother'].forEach(k => {
-    src[k].name.addEventListener('input', () => { if (active === k) sync(); });
-    src[k].phone.addEventListener('input', () => { if (active === k) sync(); });
-    jobTS[k].on('change', () => { if (active === k) sync(); });
-  });
-}
-
-/* ---------- Address Auto Complete & Fill Address ---------- */
+/* ---------- ที่อยู่ AutoComplete ---------- */
 function initAddressAutocomplete() {
   if (!window.jQuery || !jQuery.Thailand) {
     console.warn('jquery.Thailand.js ไม่ถูกโหลด');
     return;
   }
 
-  // 1. ผูก AutoComplete กับช่องตำบล
   jQuery.Thailand({
     database: 'https://earthchie.github.io/jquery.Thailand.js/jquery.Thailand.js/database/db.json',
     $search:   jQuery('#addrDistrict'), 
@@ -385,7 +367,6 @@ function initAddressAutocomplete() {
     $zipcode:  jQuery('#addrZipcode')
   });
 
-  // 2. ถ้านักเรียนลบข้อความในช่องตำบล ให้ล้างช่องอื่นด้วย
   jQuery('#addrDistrict').on('input', function() {
     if (this.value === '') {
       jQuery('#addrAmphoe').val('');
@@ -394,7 +375,6 @@ function initAddressAutocomplete() {
     }
   });
 
-  // 3. หน่วงเวลาเพื่อรอให้ Plugin เคลียร์ค่าช่องค้นหาเสร็จก่อน แล้วค่อยเติมข้อมูลจาก DB
   const s = state.student;
   if (!s) return;
 
@@ -402,7 +382,6 @@ function initAddressAutocomplete() {
     const houseNo  = s.address_house_no || s.address_no || s.house_no || s.address_detail || '';
     const moo      = s.moo || s.moo_no || '';
     const street   = s.address_street || s.soi || s.street || '';
-    
     const district = s.address_district || s.sub_district || s.subdistrict || s.tambon || s.district || '';
     const amphoe   = s.address_amphoe || s.amphoe || s.district || '';
     const province = s.address_province || s.province || '';
@@ -411,7 +390,6 @@ function initAddressAutocomplete() {
     if (houseNo)  jQuery('#addrHouseNo').val(houseNo);
     if (moo)      jQuery('#addrMoo').val(moo);
     if (street)   jQuery('#addrStreet').val(street);
-    
     if (district) jQuery('#addrDistrict').val(district);
     if (amphoe)   jQuery('#addrAmphoe').val(amphoe);
     if (province) jQuery('#addrProvince').val(province);
@@ -419,7 +397,60 @@ function initAddressAutocomplete() {
   }, 500); 
 }
 
-/* ---------- Photo Preview & Upload ---------- */
+/* ---------- โหลดข้อมูลเดิม ---------- */
+async function loadExistingApplication() {
+  if (!editAppId) return;
+  const { data: app, error } = await sb.from('applications').select('*').eq('id', editAppId).single();
+  if (error || !app) return Swal.fire('ผิดพลาด', 'ไม่สามารถดึงข้อมูลใบสมัครเดิมได้', 'error');
+
+  const $ = id => document.getElementById(id);
+
+  $('addrHouseNo').value = app.address_house_no || '';
+  $('addrMoo').value = app.moo || '';
+  $('addrStreet').value = app.address_street || '';
+  $('addrDistrict').value = app.address_district || '';
+  $('addrAmphoe').value = app.address_amphoe || '';
+  $('addrProvince').value = app.address_province || '';
+  $('addrZipcode').value = app.address_zipcode || '';
+  $('studentPhone').value = app.student_phone || '';
+
+  $('fatherName').value = app.father_name || '';
+  $('fatherPhone').value = app.father_phone || '';
+  $('motherName').value = app.mother_name || '';
+  $('motherPhone').value = app.mother_phone || '';
+  $('guardianName').value = app.guardian_name || '';
+  $('guardianPhone').value = app.guardian_phone || '';
+  
+  const setTS = (id, val) => {
+    const ts = document.getElementById(id).tomselect;
+    if (ts && val) {
+      if (!ts.options[val]) ts.addOption({ value: val, text: val });
+      ts.setValue(val, true);
+    }
+  };
+  setTS('fatherJob', app.father_job);
+  setTS('motherJob', app.mother_job);
+  setTS('guardianJob', app.guardian_job);
+  setTS('guardianRelation', app.guardian_relation);
+
+  if (app.primary_plan_id) {
+    const primaryRadio = document.querySelector(`input[name="primaryPlan"][value="${app.primary_plan_id}"]`);
+    if (primaryRadio) { primaryRadio.checked = true; primaryRadio.dispatchEvent(new Event('change')); }
+  }
+  if (app.backup_plan_id) {
+    const backupRadio = document.querySelector(`input[name="backupPlan"][value="${app.backup_plan_id}"]`);
+    if (backupRadio) { backupRadio.checked = true; backupRadio.dispatchEvent(new Event('change')); }
+  }
+
+  if (app.photo_url) {
+    $('photoPreview').src = app.photo_url;
+    $('photoPreview').classList.remove('hidden');
+    $('photoPlaceholder').classList.add('hidden');
+    $('photoUrl').value = app.photo_url;
+  }
+}
+
+/* ---------- รูปภาพ ---------- */
 function previewPhoto(input) {
   const file = input.files && input.files[0];
   if (!file) return;
@@ -441,42 +472,63 @@ function previewPhoto(input) {
 
 async function uploadPhoto() {
   if (!state.photoBase64) return document.getElementById('photoUrl').value || null;
-  if (!state.gasUrl) return null;
+  
+  if (!state.gasUrl) {
+    console.error('ไม่พบ GAS URL');
+    return null;
+  }
+  if (!state.gasFolderId) {
+    console.error('ไม่พบ Folder ID (PHOTO_UPLOAD_FOLDER) กรุณาตั้งค่าในหน้าตั้งค่าระบบ');
+    return null;
+  }
+  
   try {
     const mime   = state.photoBase64.split(';')[0].split(':')[1];
     const base64 = state.photoBase64.split(',')[1];
+
+    // 🌟 ส่งค่าให้ตรงกับ GAS API ที่มีอยู่แล้ว
+    const payload = {
+      action: 'upload',                                    // GAS รับ 'upload' ไม่ใช่ 'upload_photo'
+      folderId: state.gasFolderId,                          // ID โฟลเดอร์ที่ดึงมาจาก system_config
+      fileName: `student_${state.student.student_code}_${Date.now()}.jpg`,  // ใช้ fileName (F ใหญ่ N ใหญ่)
+      mimeType: mime,
+      base64: base64                                        // ใช้ base64 ไม่ใช่ data
+    };
+
+    console.log('Uploading to GAS:', payload);
+
     const res = await fetch(state.gasUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'upload_photo', student_code: state.student.student_code, filename: `student_${state.student.student_code}_${Date.now()}.jpg`, mimeType: mime, data: base64 })
+      body: JSON.stringify(payload)
     });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const result = await res.json();
-    if (result && result.success && result.fileUrl) {
-      document.getElementById('photoUrl').value = result.fileUrl;
+    console.log('GAS Response:', result);
+
+    // 🌟 GAS ตอบกลับเป็น { status: 'success', url: '...', fileId: '...' }
+    if (result && result.status === 'success' && result.url) {
+      document.getElementById('photoUrl').value = result.url;
       document.getElementById('photoData').value = '';
-      return result.fileUrl;
+      return result.url;
     }
-    throw new Error(result?.message || 'Upload failed');
-  } catch (e) { console.error('Photo upload failed:', e); return null; }
+    
+    throw new Error(result?.message || 'Upload failed: ไม่ได้รับ URL กลับมา');
+  } catch (e) {
+    console.error('Photo upload failed:', e);
+    return null;
+  }
 }
 
-/* ---------- Submit ---------- */
+/* ---------- Submit Form ---------- */
 document.getElementById('applyForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (state.submitted) return;
 
-  // 🌟 1. ตรวจสอบแผนการเรียนหลัก (ใช้ SweetAlert)
   if (!state.primaryPlan) {
-    Swal.fire({
-      icon: 'warning',
-      title: 'ข้อมูลไม่ครบถ้วน',
-      text: 'กรุณาเลือกแผนการเรียนหลัก (Primary Plan)',
-      confirmButtonColor: '#2563eb'
-    });
-    
-    // เลื่อนหน้าจอไปที่ส่วนเลือกแผนเพื่อให้เห็นชัดเจน
-    const planSection = document.getElementById('primaryPlanGrid');
-    if (planSection) planSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบถ้วน', text: 'กรุณาเลือกแผนการเรียนหลัก (Primary Plan)', confirmButtonColor: '#2563eb' });
+    document.getElementById('primaryPlanGrid').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
 
@@ -484,32 +536,25 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
     return Swal.fire('แจ้งเตือน', 'แผนสำรองต้องไม่ซ้ำกับแผนหลัก', 'warning');
   }
   
-  // 🌟 2. บังคับอัปโหลดรูปภาพ (ห้ามข้าม)
   if (!state.photoBase64 && !document.getElementById('photoUrl').value) {
-    Swal.fire({
-      icon: 'warning',
-      title: 'ยังไม่ได้อัปโหลดรูป',
-      text: 'กรุณาอัปโหลดรูปถ่ายนักเรียนก่อนทำการส่งใบสมัคร',
-      confirmButtonColor: '#2563eb'
-    });
-    
-    // เลื่อนหน้าจอไปที่ส่วนรูปภาพ
-    const photoSection = document.getElementById('photoInput');
-    if (photoSection) photoSection.closest('.glass-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    Swal.fire({ icon: 'warning', title: 'ยังไม่ได้อัปโหลดรูป', text: 'กรุณาอัปโหลดรูปถ่ายนักเรียนก่อนทำการส่งใบสมัคร', confirmButtonColor: '#2563eb' });
+    document.getElementById('photoInput').closest('.glass-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
   
-  const ok = await Swal.fire({ icon: 'question', title: 'ยืนยันการส่งใบสมัคร?', text: 'เมื่อส่งแล้วจะไม่สามารถแก้ไขข้อมูลได้', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก' });
+  const ok = await Swal.fire({ icon: 'question', title: EDIT_MODE ? 'ยืนยันการบันทึกการแก้ไข?' : 'ยืนยันการส่งใบสมัคร?', text: 'กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนบันทึก', showCancelButton: true, confirmButtonText: 'ยืนยัน', cancelButtonText: 'ยกเลิก' });
   if (!ok.isConfirmed) return;
 
   state.submitted = true;
   const btn = document.getElementById('submitBtn'); btn.disabled = true;
-  Swal.fire({ title: 'กำลังส่งใบสมัคร...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
   try {
     let photoUrl = document.getElementById('photoUrl').value || null;
     if (state.photoBase64) {
-      const up = await uploadPhoto(); if (up) photoUrl = up;
+      const up = await uploadPhoto(); 
+      if (up) photoUrl = up;
+      else throw new Error('ไม่สามารถอัปโหลดรูปภาพได้ กรุณาลองใหม่อีกครั้ง');
     }
 
     const s = state.student;
@@ -520,12 +565,8 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
       room:         document.getElementById('studentRoom').value.trim(),
       primary_plan_id: state.primaryPlan,
       backup_plan_id:  state.backupPlan || null,
-      status: 'PENDING',
-      gpa: s.gpa, math: s.math, science: s.science, computer: s.computer,
-      social: s.social, pe: s.pe, art: s.art, career: s.career, chinese: s.chinese, english: s.english,
       student_phone: document.getElementById('studentPhone').value.trim(),
       
-      // ที่อยู่
       address_house_no: document.getElementById('addrHouseNo').value.trim(),
       moo:              document.getElementById('addrMoo').value.trim(),
       address_street:   document.getElementById('addrStreet').value.trim(),
@@ -535,25 +576,49 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
       address_zipcode:  document.getElementById('addrZipcode').value.trim(),
       
       father_name: document.getElementById('fatherName').value.trim(),
-      father_job:  document.getElementById('fatherJob').value.trim(),
+      father_job:  document.getElementById('fatherJob').tomselect ? document.getElementById('fatherJob').tomselect.getValue() : '',
       father_phone: document.getElementById('fatherPhone').value.trim(),
+      
       mother_name: document.getElementById('motherName').value.trim(),
-      mother_job:  document.getElementById('motherJob').value.trim(),
+      mother_job:  document.getElementById('motherJob').tomselect ? document.getElementById('motherJob').tomselect.getValue() : '',
       mother_phone: document.getElementById('motherPhone').value.trim(),
+      
       guardian_name:  document.getElementById('guardianName').value.trim(),
-      guardian_job:   document.getElementById('guardianJob').value.trim(),
+      guardian_job:   document.getElementById('guardianJob').tomselect ? document.getElementById('guardianJob').tomselect.getValue() : '',
       guardian_phone: document.getElementById('guardianPhone').value.trim(),
-      guardian_relation: document.getElementById('guardianRelation').value.trim(),
+      guardian_relation: document.getElementById('guardianRelation').tomselect ? document.getElementById('guardianRelation').tomselect.getValue() : '',
+      
       photo_url: photoUrl
     };
 
-    const { data: insertedArr, error } = await sb.from('applications').insert(payload).select('id,app_id').limit(1);
-    if (error) throw error;
-    const inserted = insertedArr && insertedArr[0];
+    if (!EDIT_MODE) {
+      Object.assign(payload, {
+        gpa: s.gpa, math: s.math, science: s.science, computer: s.computer,
+        social: s.social, pe: s.pe, art: s.art, career: s.career, chinese: s.chinese, english: s.english,
+        status: 'PENDING'
+      });
+    }
 
-    await Utils.logAction('ส่งใบสมัคร', payload.full_name, `แผนหลัก: ${state.primaryPlan} | เลขที่: ${inserted?.app_id || '-'}`);
+    let result;
+    if (EDIT_MODE) {
+      const { data: updated, error } = await sb.from('applications').update(payload).eq('id', editAppId).select('app_id').limit(1);
+      if (error) throw error;
+      result = updated && updated[0];
+      await Utils.logAction('แก้ไขใบสมัคร', payload.full_name, `เลขที่: ${result?.app_id || '-'}`);
+    } else {
+      const { data: inserted, error } = await sb.from('applications').insert(payload).select('id,app_id').limit(1);
+      if (error) throw error;
+      result = inserted && inserted[0];
+      await Utils.logAction('ส่งใบสมัคร', payload.full_name, `แผนหลัก: ${state.primaryPlan} | เลขที่: ${result?.app_id || '-'}`);
+    }
 
-    await Swal.fire({ icon: 'success', title: 'ส่งใบสมัครสำเร็จ!', html: `เลขที่ใบสมัคร: <b>${inserted?.app_id || '-'}</b><br>สามารถติดตามสถานะได้ที่หน้าแดชบอร์ด`, confirmButtonText: 'ไปที่แดชบอร์ด', allowOutsideClick: false });
+    await Swal.fire({ 
+      icon: 'success', 
+      title: EDIT_MODE ? 'บันทึกการแก้ไขสำเร็จ!' : 'ส่งใบสมัครสำเร็จ!', 
+      html: EDIT_MODE ? 'ข้อมูลของคุณถูกอัปเดตเรียบร้อยแล้ว' : `เลขที่ใบสมัคร: <b>${result?.app_id || '-'}</b><br>สามารถติดตามสถานะได้ที่หน้าแดชบอร์ด`, 
+      confirmButtonText: 'ไปที่แดชบอร์ด', 
+      allowOutsideClick: false 
+    });
     window.location.href = 'dashboard.html';
 
   } catch (err) {

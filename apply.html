@@ -266,5 +266,15 @@
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/auth.js"></script>
   <script src="assets/js/apply-form.js"></script>
+  <script>
+  // ตรวจสอบว่าเป็นโหมดแก้ไขหรือไม่
+  const isEditMode = new URLSearchParams(location.search).get('edit') === '1';
+  
+  if (isEditMode) {
+    // ถ้าเป็นโหมดแก้ไข ให้เปลี่ยนข้อความบนปุ่ม
+    document.getElementById('submitBtn').innerHTML = '<i class="bx bx-save mr-2"></i> บันทึกการแก้ไข';
+    document.title = "แก้ไขใบสมัคร | โรงเรียนวัดไร่ขิงวิทยา";
+  }
+</script>
 </body>
 </html>
