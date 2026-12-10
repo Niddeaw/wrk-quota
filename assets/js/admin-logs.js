@@ -33,7 +33,7 @@ if (user) {
 async function loadLogs() {
   const tbody = document.getElementById('logsTableBody');
   if (!tbody) return;
-  tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังโหลด...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลด...</td></tr>';
   try {
     const { data, error } = await sb.from(LOG_TABLE)
       .select('*')

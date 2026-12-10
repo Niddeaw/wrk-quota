@@ -32,13 +32,13 @@ async function loadStaffList() {
     tbody.innerHTML = data.map(staff => {
       const isSuper = staff.role === 'SUPERUSER';
       const roleBadge = isSuper 
-        ? '<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded-lg text-xs font-bold border border-purple-200"><i class="fa-solid fa-crown mr-1"></i> Super Admin</span>'
-        : '<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold border border-blue-200"><i class="fa-solid fa-user-shield mr-1"></i> เจ้าหน้าที่</span>';
+        ? '<span class="px-2 py-1 bg-purple-100 text-purple-700 rounded-lg text-xs font-bold border border-purple-200"><i class="bx bxs-crown mr-1"></i> Super Admin</span>'
+        : '<span class="px-2 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-bold border border-blue-200"><i class="bx bxs-user-check mr-1"></i> เจ้าหน้าที่</span>';
       
       const isActive = staff.status !== 'INACTIVE';
       const statusBadge = isActive 
-        ? '<span class="text-emerald-600 font-bold text-xs"><i class="fa-solid fa-circle-check"></i> ใช้งาน</span>'
-        : '<span class="text-rose-600 font-bold text-xs"><i class="fa-solid fa-circle-xmark"></i> ระงับ</span>';
+        ? '<span class="text-emerald-600 font-bold text-xs"><i class="bx bxs-check-circle"></i> ใช้งาน</span>'
+        : '<span class="text-rose-600 font-bold text-xs"><i class="bx bxs-x-circle"></i> ระงับ</span>';
 
       const isSelf = staff.id === user.id;
       
@@ -48,12 +48,12 @@ async function loadStaffList() {
         actionButtons = '<span class="text-xs text-gray-400 italic font-medium">(บัญชีของคุณ)</span>';
       } else {
         const toggleBtn = isActive 
-          ? `<button class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors" onclick="toggleStaffStatus('${staff.id}', 'ACTIVE')" title="ระงับการใช้งาน"><i class="fa-solid fa-lock"></i></button>`
-          : `<button class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors" onclick="toggleStaffStatus('${staff.id}', 'INACTIVE')" title="เปิดใช้งาน"><i class="fa-solid fa-unlock"></i></button>`;
+          ? `<button class="w-8 h-8 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors" onclick="toggleStaffStatus('${staff.id}', 'ACTIVE')" title="ระงับการใช้งาน"><i class="bx bxs-lock"></i></button>`
+          : `<button class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 transition-colors" onclick="toggleStaffStatus('${staff.id}', 'INACTIVE')" title="เปิดใช้งาน"><i class="bx bxs-lock-open"></i></button>`;
         
-        const deleteBtn = `<button class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 transition-colors" onclick="deleteStaff('${staff.id}', '${staff.full_name}')" title="ลบบัญชี"><i class="fa-solid fa-trash"></i></button>`;
+        const deleteBtn = `<button class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-500 hover:text-rose-700 transition-colors" onclick="deleteStaff('${staff.id}', '${staff.full_name}')" title="ลบบัญชี"><i class="bx bxs-trash"></i></button>`;
         
-        const resetBtn = `<button class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors" onclick="resetPw('${staff.id}')" title="รีเซ็ตรหัสผ่าน"><i class="fa-solid fa-key"></i></button>`;
+        const resetBtn = `<button class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 transition-colors" onclick="resetPw('${staff.id}')" title="รีเซ็ตรหัสผ่าน"><i class="bx bxs-key"></i></button>`;
         actionButtons = `<div class="flex gap-2 justify-center">${resetBtn} ${toggleBtn} ${deleteBtn}</div>`;
       }
 
@@ -119,7 +119,7 @@ async function deleteStaff(id, name) {
     html: `คุณต้องการลบบัญชีของ <b>${name}</b> ใช่หรือไม่?<br><span class="text-xs text-rose-500 mt-2 block">ข้อมูลโปรไฟล์จะหายไป และไม่สามารถกู้คืนได้</span>`,
     showCancelButton: true,
     confirmButtonColor: '#e11d48',
-    confirmButtonText: '<i class="fa-solid fa-trash"></i> ลบถาวร',
+    confirmButtonText: '<i class="bx bxs-trash"></i> ลบถาวร',
     cancelButtonText: 'ยกเลิก'
   });
 
@@ -205,7 +205,7 @@ async function searchUsersForReset() {
   const term = document.getElementById('userSearch').value.trim();
   const tbody = document.getElementById('userResultBody');
   if (term.length < 2) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-400">พิมพ์อย่างน้อย 2 ตัวอักษร (เลขบัตรประชาชน / Username / ชื่อ)</td></tr>'; return; }
-  tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-400"><i class="fa-solid fa-spinner fa-spin mr-2"></i> กำลังค้นหา...</td></tr>';
+  tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังค้นหา...</td></tr>';
   try {
     const rows = await Auth.searchUsers(term);
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-400">ไม่พบผู้ใช้</td></tr>'; return; }
@@ -214,7 +214,7 @@ async function searchUsersForReset() {
       userCache.set(p.id, p);
       const btn = p.id === user.id
         ? '<span class="text-xs text-gray-400 italic">(บัญชีของคุณ)</span>'
-        : `<button class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold text-xs" onclick="resetPw('${escHtml(p.id)}')"><i class="fa-solid fa-key mr-1"></i> รีเซ็ตรหัสผ่าน</button>`;
+        : `<button class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 font-bold text-xs" onclick="resetPw('${escHtml(p.id)}')"><i class="bx bxs-key mr-1"></i> รีเซ็ตรหัสผ่าน</button>`;
       return `<tr class="hover:bg-gray-50">
         <td class="px-6 py-3 font-bold text-gray-800">${escHtml(p.full_name || '-')}</td>
         <td class="px-6 py-3 font-mono text-gray-600">${escHtml(p.citizen_id)}</td>

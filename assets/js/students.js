@@ -1,5 +1,7 @@
 const user = Auth.requireAuth(['SUPERUSER']);
 let allStudents = [];
+let dtTable = null;
+const STATUS_COL = 8; // ลำดับคอลัมน์ 'สถานะ' (นับจาก 0)
 
 if (user) {
   document.getElementById('adminName').textContent = user.name;
@@ -15,52 +17,73 @@ async function loadStudents() {
     allStudents = data || [];
     renderTable(allStudents);
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-6 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${e.message}</td></tr>`;
+    if (dtTable) { dtTable.destroy(); dtTable = null; }
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${Utils.escapeHtml(e.message)}</td></tr>`;
   }
 }
 
 function renderTable(data) {
   const tbody = document.getElementById('studentsTableBody');
-  if (!data.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-gray-400">ยังไม่มีข้อมูลนักเรียน (กรุณานำเข้าไฟล์)</td></tr>`;
-    return;
-  }
+  if (dtTable) { dtTable.destroy(); dtTable = null; }
 
+  const esc = Utils.escapeHtml;
   tbody.innerHTML = data.map(s => {
     const isBlocked = s.apply_status === 'BLOCK';
-    const statusBadge = isBlocked 
-      ? `<span class="px-2 py-1 bg-rose-100 text-rose-700 rounded text-xs font-bold" title="${s.apply_block_reason || ''}">❌ ห้ามสมัคร</span>`
+    const statusBadge = isBlocked
+      ? `<span class="px-2 py-1 bg-rose-100 text-rose-700 rounded text-xs font-bold" title="${esc(s.apply_block_reason || '')}">❌ ห้ามสมัคร</span>`
       : `<span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded text-xs font-bold">✅ สมัครได้</span>`;
+    const num = v => (v == null || v === '' || isNaN(Number(v))) ? -1 : Number(v);
 
     return `
       <tr class="hover:bg-blue-50 transition-colors">
-        <td class="px-4 py-3 font-mono text-gray-600">${s.student_code}</td>
-        <td class="px-4 py-3 font-bold">${s.full_name}</td>
-        <td class="px-4 py-3 text-center">${s.room}</td>
-        <td class="px-4 py-3 text-center font-bold text-blue-600">${Utils.formatGrade(s.gpa)}</td>
-        <td class="px-4 py-3 text-center">${Utils.formatGrade(s.score_math)}</td>
-        <td class="px-4 py-3 text-center">${Utils.formatGrade(s.score_science)}</td>
-        <td class="px-4 py-3 text-center">${Utils.formatGrade(s.score_english)}</td>
-        <td class="px-4 py-3 text-center">${statusBadge}</td>
+        <td class="px-4 py-3 font-mono text-gray-600">${esc(s.student_code)}</td>
+        <td class="px-4 py-3 font-bold">${esc(s.full_name)}</td>
+        <td class="px-4 py-3 font-mono text-gray-600">${esc(s.citizen_id || '-')}</td>
+        <td class="px-4 py-3 text-center">${esc(s.room ?? '-')}</td>
+        <td class="px-4 py-3 text-center font-bold text-blue-600" data-order="${num(s.gpa)}">${Utils.formatGrade(s.gpa)}</td>
+        <td class="px-4 py-3 text-center" data-order="${num(s.score_math)}">${Utils.formatGrade(s.score_math)}</td>
+        <td class="px-4 py-3 text-center" data-order="${num(s.score_science)}">${Utils.formatGrade(s.score_science)}</td>
+        <td class="px-4 py-3 text-center" data-order="${num(s.score_english)}">${Utils.formatGrade(s.score_english)}</td>
+        <td class="px-4 py-3 text-center" data-search="${isBlocked ? 'BLOCK' : 'ALLOW'}" data-order="${isBlocked ? 1 : 0}">${statusBadge}</td>
         <td class="px-4 py-3 text-center">
-          <button onclick='openEditModal(${JSON.stringify(s)})' class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-xs font-bold transition-colors">
-            <i class="fa-solid fa-pen"></i> แก้ไข
+          <button onclick="openEditById('${esc(s.id)}')" class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-xs font-bold transition-colors">
+            <i class="bx bxs-pencil"></i> แก้ไข
           </button>
         </td>
       </tr>
     `;
   }).join('');
+
+  dtTable = new DataTable('#studentsTable', {
+    pageLength: 10,
+    lengthMenu: [10, 25, 50, 100],
+    order: [[0, 'asc']],
+    columnDefs: [{ targets: -1, orderable: false, searchable: false }],
+    layout: { topStart: 'pageLength', topEnd: null, bottomStart: 'info', bottomEnd: 'paging' }, // ซ่อนช่องค้นหาเดิมของ DataTables (ใช้ช่องค้นหาด้านบนแทน)
+    language: {
+      lengthMenu: 'แสดง _MENU_ รายการ',
+      info: 'แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ',
+      infoEmpty: 'ไม่มีรายการ',
+      infoFiltered: '(กรองจากทั้งหมด _MAX_ รายการ)',
+      zeroRecords: 'ไม่พบข้อมูลที่ตรงกับคำค้นหา',
+      emptyTable: 'ยังไม่มีข้อมูลนักเรียน (กรุณานำเข้าไฟล์)',
+      paginate: { previous: 'ก่อนหน้า', next: 'ถัดไป' }
+    }
+  });
+  filterTable(); // คงคำค้นหา/ตัวกรองเดิมไว้หลังโหลดข้อมูลใหม่
 }
 
 function filterTable() {
-  const q = document.getElementById('searchInput').value.toLowerCase();
+  if (!dtTable) return;
+  const q = document.getElementById('searchInput').value.trim();
   const st = document.getElementById('statusFilter').value;
-  const filtered = allStudents.filter(s => {
-    const matchQ = s.full_name.toLowerCase().includes(q) || s.student_code.includes(q);
-    const matchSt = st ? s.apply_status === st : true;
-    return matchQ && matchSt;
-  });
-  renderTable(filtered);
+  dtTable.column(STATUS_COL).search(st ? '^' + st + '$' : '', { regex: true, smart: false });
+  dtTable.search(q).draw();
+}
+
+function openEditById(id) {
+  const s = allStudents.find(x => String(x.id) === String(id));
+  if (s) openEditModal(s);
 }
 
 // ==========================================

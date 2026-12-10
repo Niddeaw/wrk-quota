@@ -9,13 +9,28 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
   </script>
+  <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/admin-ui.css">
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.datatables.net/2.3.7/css/dataTables.tailwindcss.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <!-- ใช้ XLSX สำหรับอ่าน Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style> body { font-family: 'Anuphan', sans-serif; } </style>
+  <style>
+    body { font-family: 'Anuphan', sans-serif; }
+    /* DataTables ปรับให้เข้ากับธีม */
+    #studentsTable_wrapper .dt-layout-row { padding: .75rem 1rem; align-items: center; }
+    #studentsTable_wrapper .dt-layout-row.dt-layout-table { padding: 0; }
+    #studentsTable_wrapper select { border: 1px solid #D1D5DB; border-radius: .5rem; padding: .25rem .5rem; background: #fff; }
+    #studentsTable_wrapper .dt-paging button { border-radius: .5rem; }
+    #studentsTable_wrapper .dt-paging button.current { background: rgb(var(--p-600)) !important; color: #fff !important; border-color: transparent !important; }
+    table#studentsTable thead th { cursor: pointer; }
+    table#studentsTable thead th:last-child { cursor: default; }
+    .dark #studentsTable_wrapper { color: #D1D5DB; }
+    .dark #studentsTable_wrapper select { background: #111827; border-color: #4B5563; color: #E5E7EB; }
+    .dark #studentsTable_wrapper .dt-paging button { color: #D1D5DB !important; }
+  </style>
 </head>
 
 <body class="min-h-screen flex text-gray-800 dark:text-gray-200 transition-colors duration-300">
@@ -126,11 +141,12 @@
         <!-- Table -->
         <div class="glass-card rounded-2xl overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table id="studentsTable" class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-gray-50 dark:bg-gray-700/50 text-gray-500 dark:text-gray-300 text-xs font-bold border-b border-gray-200 dark:border-gray-700 whitespace-nowrap">
                   <th class="px-4 py-3">รหัสนักเรียน</th>
                   <th class="px-4 py-3">ชื่อ-สกุล</th>
+                  <th class="px-4 py-3">เลขประจำตัวประชาชน</th>
                   <th class="px-4 py-3 text-center">ห้อง</th>
                   <th class="px-4 py-3 text-center">GPA</th>
                   <th class="px-4 py-3 text-center">คณิต</th>
@@ -141,7 +157,7 @@
                 </tr>
               </thead>
               <tbody id="studentsTableBody" class="text-sm divide-y divide-gray-100 dark:divide-gray-700">
-                <tr><td colspan="9" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="10" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -201,6 +217,8 @@
   </div>
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
+  <script src="https://cdn.datatables.net/2.3.7/js/dataTables.tailwindcss.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/utils.js"></script>

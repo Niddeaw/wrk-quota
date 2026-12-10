@@ -1,12 +1,6 @@
 // assets/js/admin-ui.js
 
-// 1. ตั้งค่า Tailwind Dark Mode (ถ้ายังไม่ได้ตั้งใน HTML)
-if (typeof tailwind !== 'undefined') {
-  tailwind.config = {
-    darkMode: 'class',
-    theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } }
-  };
-}
+// 1. (การตั้งค่า Tailwind ย้ายไปอยู่ที่ theme.js / <head> ของแต่ละหน้าแล้ว)
 
 // 2. ระบบจัดการธีม (Light / Dark / Auto)
 (function initTheme() {

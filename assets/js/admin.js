@@ -21,6 +21,7 @@ async function loadDashboardData() {
 
     if (error) throw error;
 
+    window._apps = apps;
     updateStats(apps);
     renderCharts(apps);
     renderTable(apps);
@@ -88,7 +89,7 @@ function renderCharts(apps) {
       datasets: [{
         label: 'จำนวนผู้สมัคร',
         data: Object.values(planCounts),
-        backgroundColor: '#3B82F6',
+        backgroundColor: Theme.rgb(500),
         borderRadius: 6,
         maxBarThickness: 60, // จำกัดความหนาของแท่งไม่ให้ใหญ่เกินไป
         barPercentage: 0.6
@@ -104,7 +105,7 @@ function renderCharts(apps) {
         y: { 
           beginAtZero: true, 
           ticks: { precision: 0, font: { family: 'Anuphan' } },
-          grid: { color: '#DBEAFE' }
+          grid: { color: Theme.rgb(100) }
         },
         x: { 
           grid: { display: false },
@@ -213,3 +214,6 @@ function printPdf(appId) {
   if (!w) return Swal.fire('ถูกบล็อก', 'เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up', 'warning');
   window.addEventListener('focus', () => setTimeout(loadDashboardData, 800), { once: true });
 }
+
+// เปลี่ยนสีกราฟทันทีเมื่อผู้ใช้เลือกธีมใหม่
+window.addEventListener('themechange', () => { if (window._apps) renderCharts(window._apps); });
