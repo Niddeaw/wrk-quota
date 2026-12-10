@@ -52,9 +52,11 @@
 
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 w-full md:w-auto">
             <!-- รูปนักเรียน -->
-            <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden bg-gray-100 border-2 border-white shadow-md flex-shrink-0 relative">
+            <div
+              class="w-24 h-28 sm:w-28 sm:h-32 rounded-2xl overflow-hidden bg-gray-100 border-2 border-white shadow-md flex-shrink-0 relative">
               <img id="studentPhoto" src="" alt="รูปนักเรียน" class="w-full h-full object-cover hidden">
-              <div id="photoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 bg-gray-50">
+              <div id="photoPlaceholder"
+                class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 bg-gray-50">
                 <i class="bx bxs-user text-3xl mb-1"></i>
                 <span class="text-[10px]">ไม่มีรูป</span>
               </div>
@@ -62,7 +64,8 @@
 
             <!-- ข้อมูล -->
             <div>
-              <p class="text-blue-600 font-bold text-sm mb-1 uppercase tracking-wider">รหัสใบสมัคร: <span id="appId"></span></p>
+              <p class="text-blue-600 font-bold text-sm mb-1 uppercase tracking-wider">รหัสใบสมัคร: <span
+                  id="appId"></span></p>
               <h1 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-3" id="fullName">-</h1>
               <div id="statusBadge" class="inline-block"></div>
 
@@ -77,16 +80,22 @@
             </div>
           </div>
 
-          <!-- สถิติ (เลขสอบ/ห้องสอบ) -->
-          <div class="flex gap-6 bg-gray-50 p-5 rounded-2xl border border-gray-100 w-full md:w-auto shrink-0">
+          <!-- สถิติ (เลขสอบ/ห้องสอบ/ที่นั่งสอบ) -->
+          <div class="flex gap-4 md:gap-6 bg-gray-50 p-5 rounded-2xl border border-gray-100 w-full md:w-auto shrink-0">
             <div class="text-center flex-1">
               <p class="text-xs text-gray-500 font-medium mb-1">เลขประจำตัวสอบ</p>
-              <p class="text-2xl font-bold text-blue-600" id="studentCode">-</p>
+              <p class="text-xl md:text-2xl font-bold text-blue-600" id="studentCode">-</p>
             </div>
             <div class="w-px bg-gray-200"></div>
             <div class="text-center flex-1">
               <p class="text-xs text-gray-500 font-medium mb-1">ห้องสอบ</p>
-              <p class="text-2xl font-bold text-emerald-600" id="examRoom">-</p>
+              <p class="text-xl md:text-2xl font-bold text-emerald-600" id="examRoom">-</p>
+            </div>
+            <div class="w-px bg-gray-200"></div>
+            <!-- 🌟 เพิ่มส่วนลำดับที่นั่งสอบ -->
+            <div class="text-center flex-1">
+              <p class="text-xs text-gray-500 font-medium mb-1">ที่นั่งสอบ</p>
+              <p class="text-xl md:text-2xl font-bold text-amber-500" id="examSeat">-</p>
             </div>
           </div>
 
@@ -102,7 +111,8 @@
             <div class="absolute top-6 left-0 w-full h-1 bg-gray-100 -z-10 rounded-full"></div>
 
             <div class="text-center flex-1">
-              <div class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-500/30">
+              <div
+                class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-md shadow-blue-500/30">
                 <i class="bx bxs-badge-check text-lg"></i>
               </div>
               <p class="font-bold text-sm text-gray-800">ส่งใบสมัครแล้ว</p>
@@ -110,7 +120,9 @@
             </div>
 
             <div class="text-center flex-1" id="step2">
-              <div class="w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors" id="step2-icon">
+              <div
+                class="w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors"
+                id="step2-icon">
                 <i class="bx bx-search text-lg"></i>
               </div>
               <p class="font-bold text-sm text-gray-400" id="step2-text">ตรวจเอกสาร</p>
@@ -118,7 +130,9 @@
             </div>
 
             <div class="text-center flex-1" id="step3">
-              <div class="w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors" id="step3-icon">
+              <div
+                class="w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3 transition-colors"
+                id="step3-icon">
                 <i class="bx bx-check text-lg"></i>
               </div>
               <p class="font-bold text-sm text-gray-400" id="step3-text">ประกาศผล</p>
@@ -131,7 +145,8 @@
 
         <!-- School Info -->
         <div class="glass-card rounded-3xl p-6">
-          <h3 class="font-bold text-lg text-gray-800 mb-5"><i class="bx bxs-school text-blue-500 mr-2"></i>โรงเรียนเดิม</h3>
+          <h3 class="font-bold text-lg text-gray-800 mb-5"><i class="bx bxs-school text-blue-500 mr-2"></i>โรงเรียนเดิม
+          </h3>
           <div class="space-y-4">
             <div>
               <p class="text-xs text-gray-500 font-medium">ชื่อโรงเรียน</p>
@@ -174,16 +189,59 @@
 
         // ถ้ายังไม่เคยสมัคร
         if (!data.application) {
+          let sName = user.name || 'นักเรียน';
+          let sRoom = '-';
+
+          // 🌟 ใช้ RPC student_get_profile ดึงข้อมูลนักเรียน (แก้เรื่อง RLS และชื่อคอลัมน์)
+          try {
+            const { data: profile, error: pErr } = await sb.rpc('student_get_profile', {
+              p_student_code: String(user.student_code),
+              p_citizen_id: String(user.citizen_id)
+            });
+
+            if (!pErr && profile) {
+              sName = profile.full_name || profile.name || sName;
+              // ถ้ามีค่า room ให้จัดรูปแบบเป็น ม.3/X
+              if (profile.room) {
+                sRoom = String(profile.room).includes('ม.')
+                  ? profile.room
+                  : `ม.3/${profile.room}`;
+              }
+            }
+          } catch (err) {
+            console.warn('Could not fetch student profile via RPC', err);
+          }
+
           document.getElementById('content').innerHTML = `
-          <div class="glass-card rounded-3xl p-10 text-center">
-            <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-              <i class="bx bxs-file-plus text-4xl"></i>
+          <div class="space-y-6">
+            <!-- 🌟 ส่วนแสดงข้อมูลต้อนรับ -->
+            <div class="glass-card rounded-3xl p-8 md:p-10 text-center bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-50 border border-blue-100 shadow-sm relative overflow-hidden">
+              <div class="absolute top-0 right-0 w-32 h-32 bg-white/50 rounded-full blur-2xl -mr-10 -mt-10"></div>
+              <div class="absolute bottom-0 left-0 w-24 h-24 bg-blue-200/40 rounded-full blur-xl -ml-10 -mb-10"></div>
+              
+              <div class="relative z-10">
+                <h1 class="text-2xl md:text-4xl font-extrabold text-blue-900 mb-3">ยินดีต้อนรับ 👋</h1>
+                <p class="text-xl md:text-2xl text-slate-800 font-bold mb-5">${sName}</p>
+                
+                <div class="inline-flex flex-wrap justify-center items-center gap-4 md:gap-6 bg-white/70 backdrop-blur-sm px-6 py-3 rounded-2xl text-sm font-bold text-slate-700 shadow-sm border border-white/50">
+                  <span class="flex items-center gap-1.5"><i class="bx bxs-id-card text-blue-500 text-lg"></i> รหัส: ${user.student_code || '-'}</span>
+                  <span class="hidden md:block w-px h-4 bg-slate-300"></span>
+                  <span class="flex items-center gap-1.5"><i class="bx bxs-school text-emerald-500 text-lg"></i> ชั้น: ${sRoom}</span>
+                </div>
+              </div>
             </div>
-            <h2 class="text-2xl font-bold text-gray-800 mb-2">คุณยังไม่ได้ส่งใบสมัคร</h2>
-            <p class="text-gray-500 mb-6">กรุณากดปุ่มด้านล่างเพื่อเลือกแผนการเรียนและส่งใบสมัคร</p>
-            <a href="apply.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-all">
-              สมัครเรียนเลย
-            </a>
+
+            <!-- ส่วนแจ้งเตือนยังไม่สมัคร -->
+            <div class="glass-card rounded-3xl p-10 text-center">
+              <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-white shadow-sm">
+                <i class="bx bxs-file-plus text-4xl"></i>
+              </div>
+              <h2 class="text-2xl font-bold text-gray-800 mb-2">คุณยังไม่ได้ส่งใบสมัคร</h2>
+              <p class="text-gray-500 mb-6">กรุณากดปุ่มด้านล่างเพื่อเลือกแผนการเรียนและส่งใบสมัคร</p>
+              <a href="apply.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-xl shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5">
+                สมัครเรียนเลย
+              </a>
+            </div>
           </div>
         `;
           return;
@@ -195,6 +253,8 @@
         document.getElementById('appId').textContent = app.app_id;
         document.getElementById('studentCode').textContent = app.app_id;
         document.getElementById('examRoom').textContent = app.exam_room || 'รอประกาศ';
+        // 🌟 เพิ่มบรรทัดนี้เพื่อแสดงลำดับที่นั่งสอบ
+        document.getElementById('examSeat').textContent = app.exam_seat || 'รอประกาศ';
 
         // ==========================================
         // 🌟 แสดงรูปภาพนักเรียน
@@ -202,7 +262,7 @@
         if (app.photo_url) {
           const imgEl = document.getElementById('studentPhoto');
           const placeholderEl = document.getElementById('photoPlaceholder');
-          
+
           let displayUrl = app.photo_url;
           if (displayUrl.includes('drive.google.com/file/d/')) {
             const fileId = displayUrl.split('/d/')[1].split('/')[0];
@@ -213,7 +273,7 @@
           imgEl.classList.remove('hidden');
           placeholderEl.classList.add('hidden');
 
-          imgEl.onerror = function() {
+          imgEl.onerror = function () {
             imgEl.classList.add('hidden');
             placeholderEl.classList.remove('hidden');
             placeholderEl.innerHTML = '<i class="bx bxs-error text-3xl mb-1 text-rose-400"></i><span class="text-[10px] text-rose-400">รูปภาพเสีย</span>';
@@ -229,7 +289,7 @@
 
         if (app.status === 'APPROVED') {
           badge = '<span class="px-4 py-1.5 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-full text-sm font-bold"><i class="bx bxs-check-circle mr-1"></i>อนุมัติแล้ว</span>';
-          
+
           // ถ้าอนุมัติแล้ว ห้ามแก้ไข
           editBox.innerHTML = `<span class="inline-flex items-center gap-2 text-gray-400 text-sm"><i class="bx bx-lock-alt"></i> ถูกล็อก (อนุมัติแล้ว)</span>`;
         } else if (app.status === 'REJECTED') {
@@ -246,7 +306,7 @@
             </a>`;
         } else {
           badge = '<span class="px-4 py-1.5 bg-amber-50 text-amber-600 border border-amber-100 rounded-full text-sm font-bold"><i class="bx bx-hourglass mr-1"></i>รอตรวจสอบ</span>';
-          
+
           // ถ้ารอตรวจสอบ ให้แก้ไขได้
           editBox.innerHTML = `
             <a href="apply.html?edit=1" class="inline-flex items-center gap-2 bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold px-4 py-2 rounded-xl transition-colors shadow-sm text-sm">
@@ -265,9 +325,67 @@
         document.getElementById('schoolType').textContent = 'โรงเรียนรัฐบาล';
         document.getElementById('updatedAt').textContent = Utils.formatThaiDateTime(app.updated_at);
 
-        // Timeline (แบบง่าย)
-        document.getElementById('step2-icon').className = app.status !== 'PENDING' ? 'w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3' : 'w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3';
+        // ==========================================
+        // 🌟 อัปเดต Timeline (ขั้นตอนการดำเนินการ)
+        // ==========================================
+        // ขั้นตอนที่ 2: ตรวจเอกสาร
+        document.getElementById('step2-icon').className = app.status !== 'PENDING' ? 'w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-md' : 'w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3';
         document.getElementById('step2-text').className = app.status !== 'PENDING' ? 'font-bold text-sm text-gray-800' : 'font-bold text-sm text-gray-400';
+
+        // ขั้นตอนที่ 3: ประกาศผล (เพิ่มใหม่)
+        if (app.exam_result) {
+          // ถ้ามีการประกาศผลแล้ว (ผ่าน, ไม่ผ่าน, สำรอง) ให้เป็นสีเขียว
+          document.getElementById('step3-icon').className = 'w-12 h-12 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-md';
+          document.getElementById('step3-icon').innerHTML = '<i class="bx bxs-badge-check text-lg"></i>';
+          document.getElementById('step3-text').className = 'font-bold text-sm text-gray-800';
+          document.getElementById('step3-sub').className = 'text-xs text-emerald-600 font-bold mt-0.5';
+          document.getElementById('step3-sub').textContent = 'ประกาศผลแล้ว';
+        } else {
+          // ถ้ายังไม่ประกาศผล ให้เป็นสีเทา
+          document.getElementById('step3-icon').className = 'w-12 h-12 bg-gray-200 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-3';
+          document.getElementById('step3-icon').innerHTML = '<i class="bx bx-check text-lg"></i>';
+          document.getElementById('step3-text').className = 'font-bold text-sm text-gray-400';
+          document.getElementById('step3-sub').className = 'text-xs text-gray-400 mt-0.5';
+          document.getElementById('step3-sub').textContent = 'รอประกาศผลสอบ';
+        }
+
+        // ==========================================
+        // 🌟 แสดงผลการสอบ (ถ้ามีการประกาศผล)
+        // ==========================================
+        const resultBox = document.getElementById('resultBox');
+        if (app.exam_result === 'PASS') {
+          resultBox.classList.remove('hidden');
+          resultBox.innerHTML = `
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center shadow-sm">
+              <i class="bx bxs-badge-check text-5xl text-emerald-500 mb-3"></i>
+              <h3 class="text-2xl font-extrabold text-emerald-700 mb-1">ขอแสดงความยินดี!</h3>
+              <p class="text-emerald-600 font-medium text-lg">คุณผ่านการคัดเลือกเข้าศึกษาต่อ</p>
+              <p class="text-sm text-emerald-600 mt-2">กรุณาติดตามประกาศจากทางโรงเรียนสำหรับขั้นตอนการมอบตัว</p>
+            </div>
+          `;
+        } else if (app.exam_result === 'FAIL') {
+          resultBox.classList.remove('hidden');
+          resultBox.innerHTML = `
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center shadow-sm">
+              <i class="bx bxs-sad text-5xl text-rose-400 mb-3"></i>
+              <h3 class="text-2xl font-bold text-rose-700 mb-1">ไม่ผ่านการคัดเลือก</h3>
+              <p class="text-rose-600 font-medium">ขอขอบคุณที่ให้ความสนใจสมัครเข้าศึกษาต่อ</p>
+            </div>
+          `;
+        } else if (app.exam_result === 'RESERVE') {
+          resultBox.classList.remove('hidden');
+          resultBox.innerHTML = `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center shadow-sm">
+              <i class="bx bx-time-five text-5xl text-amber-500 mb-3"></i>
+              <h3 class="text-2xl font-bold text-amber-700 mb-1">คุณอยู่ในรายชื่อตัวสำรอง</h3>
+              <p class="text-lg font-bold text-amber-600">ลำดับสำรองที่ ${app.reserve_rank || '-'}</p>
+              <p class="text-sm text-amber-600 mt-2">โปรดรอการติดต่อกลับจากทางโรงเรียน</p>
+            </div>
+          `;
+        } else {
+          // ถ้ารอประกาศผล หรือยังไม่ประกาศ
+          resultBox.classList.add('hidden');
+        }
 
       } catch (e) {
         Swal.fire('ผิดพลาด', e.message, 'error');
@@ -276,4 +394,5 @@
     }
   </script>
 </body>
+
 </html>

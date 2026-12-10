@@ -1,10 +1,11 @@
 // ============================================================
 // pdf_generator.js — ระบบสร้าง PDF ใบสมัครผ่าน GAS
+// (แก้ไข: ดึงข้อมูลจาก applications เป็นหลักก่อน students)
 // ============================================================
 
-window.generateAdmissionPDF = async function(appId) {
+window.generateAdmissionPDF = async function (appId) {
   const Swal = window.Swal;
-  
+
   // 1. ดึงข้อมูลใบสมัคร
   const { data: app, error: appError } = await sb.from('applications').select('*').eq('app_id', appId).single();
   if (appError || !app) {
@@ -12,28 +13,26 @@ window.generateAdmissionPDF = async function(appId) {
     return false;
   }
 
-  const isM1 = (app.grade_level || 'ม.1') === 'ม.1';
-
   // 2. ดึงการตั้งค่า GAS จาก system_config
-  const gasKeys = ['GAS_URL', 'PDF_TEMPLATE', 'PDF_FOLDER', 'M1_PDF_TEMPLATE', 'M4_PDF_TEMPLATE', 'M1_PDF_FOLDER', 'M4_PDF_FOLDER'];
+  const gasKeys = ['GAS_URL', 'PDF_TEMPLATE', 'PDF_FOLDER'];
   const { data: configData, error: configError } = await sb.from('system_config').select('key, value').in('key', gasKeys);
-  
+
   if (configError) {
     Swal.fire('ผิดพลาด', 'ไม่สามารถดึงการตั้งค่าระบบได้', 'error');
     return false;
   }
 
-  const settings = configData.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
+  const settings = (configData || []).reduce((acc, row) => ({ ...acc, [row.key]: (row.value || '').trim() }), {});
   const gasUrl = settings['GAS_URL'];
-  const templateId = settings['PDF_TEMPLATE'] || settings[isM1 ? 'M1_PDF_TEMPLATE' : 'M4_PDF_TEMPLATE'];
-  const folderId = settings['PDF_FOLDER'] || settings[isM1 ? 'M1_PDF_FOLDER' : 'M4_PDF_FOLDER'];
+  const templateId = settings['PDF_TEMPLATE'];
+  const folderId = settings['PDF_FOLDER'];
 
   if (!gasUrl || !templateId || !folderId) {
-    let missing = [];
+    const missing = [];
     if (!gasUrl) missing.push('URL GAS');
     if (!templateId) missing.push('ID Slide Template PDF');
     if (!folderId) missing.push('ID โฟลเดอร์เก็บไฟล์ PDF');
-    
+
     Swal.fire('ตั้งค่าไม่สมบูรณ์', `กรุณาตั้งค่า ${missing.join(', ')} ในเมนู "ตั้งค่าระบบ" ก่อนพิมพ์`, 'warning');
     return false;
   }
@@ -50,8 +49,7 @@ window.generateAdmissionPDF = async function(appId) {
   try {
     // 4. เตรียมข้อมูลสำหรับแทนที่ (Replacements)
     const thMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-    
-    // ฟังก์ชันแปลงวันที่เป็นไทย (แบบเต็ม)
+
     const formatThaiDate = (dateStr) => {
       if (!dateStr) return '-';
       const d = new Date(dateStr);
@@ -59,106 +57,143 @@ window.generateAdmissionPDF = async function(appId) {
       return `${d.getDate()} ${thMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
     };
 
-    // ฟังก์ชันดึงปี พ.ศ. สำหรับวันที่พิมพ์
     const today = new Date();
     const printDate = `${today.getDate()} ${thMonths[today.getMonth()]} ${today.getFullYear() + 543}`;
 
-    // 🌟 4.1 แยกวัน/เดือน/ปีเกิด สำหรับแบบฟอร์มที่มีช่องแยก
-    let dobDay = '-', dobMonth = '-', dobYear = '-';
-    if (app.dob) {
-      const dObj = new Date(app.dob);
-      if (!isNaN(dObj.getTime())) {
-        dobDay = dObj.getDate().toString();
-        dobMonth = thMonths[dObj.getMonth()];
-        dobYear = (dObj.getFullYear() + 543).toString();
+    // helper: ค่าว่าง → '-'
+    const v = (x) => (x == null || String(x).trim() === '' ? '-' : String(x).trim());
+    // helper: คะแนน/เกรด → ทศนิยม 2 ตำแหน่ง (รองรับทั้งชื่อคอลัมน์ที่ฟอร์มบันทึก และ score_*)
+    const grade = (...vals) => {
+      for (const x of vals) {
+        if (x !== null && x !== undefined && x !== '' && !isNaN(Number(x))) return Number(x).toFixed(2);
       }
+      return '-';
+    };
+
+    // ชื่อแผนการเรียน (หลัก/สำรอง)
+    const planIds = [app.primary_plan_id, app.backup_plan_id].filter(Boolean);
+    const planMap = {};
+    if (planIds.length) {
+      const { data: plans } = await sb.from('study_plans').select('id,name,code').in('id', planIds);
+      (plans || []).forEach(p => { planMap[p.id] = p; });
+    }
+    const primaryPlan = planMap[app.primary_plan_id];
+    const backupPlan = planMap[app.backup_plan_id];
+
+    // ดึงข้อมูลนักเรียนเดิม (เพื่อเป็น Fallback)
+    let stu = {};
+    if (app.student_code) {
+      const { data: sRows } = await sb.from('students').select('*').eq('student_code', app.student_code).limit(1);
+      if (sRows && sRows[0]) stu = sRows[0];
     }
 
-    const fullName = app.full_name || `${app.prefix || ''}${app.first_name || ''} ${app.last_name || ''}`.trim();
-    
+    // 🌟 ประเภทความพิการ: ดึงจากใบสมัคร (app) ก่อน ถ้าไม่มีค่อยดึงจากนักเรียน (stu)
+    let disabilityText = '-';
+    const disRaw = app.disability || stu.disability_type;
+    if (disRaw != null && String(disRaw).trim() !== '') {
+      disabilityText = String(disRaw).trim();
+      try {
+        // แปลงรหัสเป็นชื่อ (ถ้ามีใน Settings)
+        const { data: dOpts } = await sb.from('settings').select('value,label').eq('category', 'disability');
+        const hit = (dOpts || []).find(o => String(o.value).trim() === disabilityText);
+        if (hit && hit.label) disabilityText = hit.label;
+      } catch (e) { /* ใช้ค่าเดิม */ }
+    }
+
+    // ห้องเรียน: ฟอร์มบันทึกเป็น "ม.3/1" → แยกเอาเฉพาะเลขห้อง
+    const roomRaw = String(app.room || stu.room || '').trim();
+    const roomNo = roomRaw.includes('/') ? roomRaw.split('/').pop().trim() : roomRaw.replace(/^ม\.?\s*3\s*/, '');
+
+    const fullName = (app.full_name || '').trim() || '-';
+
+    // ที่อยู่ตามทะเบียนบ้าน (ประกอบเป็นบรรทัดเดียว)
+    const addressFull = [
+      app.address_house_no ? `เลขที่ ${app.address_house_no}` : '',
+      app.moo ? `หมู่ ${app.moo}` : '',
+      app.address_street ? `ถ./ซ. ${app.address_street}` : '',
+      app.address_district ? `ต.${app.address_district}` : '',
+      app.address_amphoe ? `อ.${app.address_amphoe}` : '',
+      app.address_province ? `จ.${app.address_province}` : '',
+      app.address_zipcode || ''
+    ].filter(Boolean).join(' ') || '-';
+
     // Mapping ตัวแปร (ต้องตรงกับ {{TAG}} ใน Google Slides)
     const replacements = {
       // ข้อมูลทั่วไป
-      "{{APP_ID}}": app.app_id,
-      "{{STUDENT_CODE}}": app.student_code || '-',
+      "{{APP_ID}}": v(app.app_id),
+      "{{STUDENT_CODE}}": v(app.student_code),
+      "{{CREATED_DATE}}": formatThaiDate(app.created_at),
       "{{PRINT_DATE}}": printDate,
-      
-      // ข้อมูลส่วนตัว
-      "{{FULL_NAME}}": fullName,
-      "{{PREFIX}}": app.prefix || '',
-      "{{FIRST_NAME}}": app.first_name || '',
-      "{{LAST_NAME}}": app.last_name || '',
-      "{{CITIZEN_ID}}": app.citizen_id || '-',
-      
-      // 🌟 วันเดือนปีเกิด (ทั้งแบบเต็ม และแบบแยกช่อง)
-      "{{DOB}}": formatThaiDate(app.dob),
-      "{{DOB_D}}": dobDay,
-      "{{DOB_M}}": dobMonth,
-      "{{DOB_Y}}": dobYear,
+      "{{SCHOOL_YEAR}}": (window.CONFIG && CONFIG.SCHOOL_YEAR) || '',
+      "{{SCHOOL_NAME}}": (window.CONFIG && CONFIG.SCHOOL_NAME) || '',
 
-      "{{RACE}}": app.race || 'ไทย',
-      "{{NATIONALITY}}": app.nationality || 'ไทย',
-      "{{RELIGION}}": app.religion || 'พุทธ',
+      // ข้อมูลส่วนตัวนักเรียน
+      "{{FULL_NAME}}": fullName,
+      "{{CITIZEN_ID}}": v(app.citizen_id),
+      "{{ROOM}}": v(app.room),
+      "{{ROOM_NO}}": v(roomNo),
+      "{{STUDENT_PHONE}}": v(app.student_phone),
       
+      // 🌟 แก้ไขให้ดึงจาก app ก่อน stu
+      "{{ETHNICITY}}": v(app.race || stu.ethnicity),
+      "{{NATIONALITY}}": v(app.nationality || stu.nationality),
+      "{{RELIGION}}": v(app.religion || stu.religion),
+      "{{DISABILITY}}": disabilityText,
+
+      // แผนการเรียน
+      "{{PRIMARY_PLAN}}": primaryPlan ? primaryPlan.name : '-',
+      "{{PRIMARY_PLAN_CODE}}": primaryPlan ? (primaryPlan.code || '-') : '-',
+      "{{BACKUP_PLAN}}": backupPlan ? backupPlan.name : '-',
+      "{{BACKUP_PLAN_CODE}}": backupPlan ? (backupPlan.code || '-') : '-',
+
       // ที่อยู่ตามทะเบียนบ้าน
-      "{{HOUSE_NO}}": app.house_no || app.address_house_no || '-',
-      "{{MOO}}": app.moo || '-',
-      "{{SOI}}": app.soi || app.address_street || '-',
-      "{{SUB_DISTRICT}}": app.sub_district || app.address_district || '-',
-      "{{DISTRICT}}": app.district || app.address_amphoe || '-',
-      "{{PROVINCE}}": app.province || app.address_province || '-',
-      "{{ZIPCODE}}": app.zipcode || app.address_zipcode || '-',
-      "{{STUDENT_PHONE}}": app.student_phone || '-',
-      
-      // ที่อยู่ปัจจุบัน
-      "{{CUR_HOUSE_NO}}": app.current_house_no || '-',
-      "{{CUR_MOO}}": app.current_moo || '-',
-      "{{CUR_SOI}}": app.current_soi || '-',
-      "{{CUR_SUB_DISTRICT}}": app.current_sub_district || '-',
-      "{{CUR_DISTRICT}}": app.current_district || '-',
-      "{{CUR_PROVINCE}}": app.current_province || '-',
-      "{{CUR_ZIPCODE}}": app.current_zipcode || '-',
-      
-      // โรงเรียนเดิม
-      "{{OLD_SCHOOL}}": app.old_school || '-',
-      "{{OLD_SCHOOL_TYPE}}": app.old_school_type || '-',
-      "{{OLD_SUB_DISTRICT}}": app.old_school_sub_district || '-',
-      "{{OLD_DISTRICT}}": app.old_school_district || '-',
-      "{{OLD_PROVINCE}}": app.old_school_province || '-',
-      "{{OLD_ZIPCODE}}": app.old_school_zipcode || '-',
-      "{{GPA_TOTAL}}": app.gpa_total || app.gpa || '-',
-      "{{GPA_MATH}}": app.gpa_math || app.score_math || app.math || '-',
-      "{{GPA_SCIENCE}}": app.gpa_science || app.score_science || app.science || '-',
-      "{{GPA_ENGLISH}}": app.gpa_english || app.score_english || app.english || '-',
-      
+      "{{HOUSE_NO}}": v(app.address_house_no),
+      "{{MOO}}": v(app.moo),
+      "{{SOI}}": v(app.address_street),
+      "{{SUB_DISTRICT}}": v(app.address_district),
+      "{{DISTRICT}}": v(app.address_amphoe),
+      "{{PROVINCE}}": v(app.address_province),
+      "{{ZIPCODE}}": v(app.address_zipcode),
+      "{{ADDRESS}}": addressFull,
+
+      // ผลการเรียน
+      "{{GPA}}": grade(app.gpa),
+      "{{GPA_TOTAL}}": grade(app.gpa),
+      "{{GPA_MATH}}": grade(app.math, app.score_math),
+      "{{GPA_SCIENCE}}": grade(app.science, app.score_science),
+      "{{GPA_COMPUTER}}": grade(app.computer, app.score_computer),
+      "{{GPA_SOCIAL}}": grade(app.social, app.score_social),
+      "{{GPA_PE}}": grade(app.pe, app.score_pe),
+      "{{GPA_ART}}": grade(app.art, app.score_art),
+      "{{GPA_CAREER}}": grade(app.career, app.score_career),
+      "{{GPA_CHINESE}}": grade(app.chinese, app.score_chinese),
+      "{{GPA_ENGLISH}}": grade(app.english, app.score_english),
+
+      // บิดา
+      "{{FATHER_NAME}}": v(app.father_name),
+      "{{FATHER_JOB}}": v(app.father_job),
+      "{{FATHER_PHONE}}": v(app.father_phone),
+
+      // มารดา
+      "{{MOTHER_NAME}}": v(app.mother_name),
+      "{{MOTHER_JOB}}": v(app.mother_job),
+      "{{MOTHER_PHONE}}": v(app.mother_phone),
+
       // ผู้ปกครอง
-      "{{FATHER_NAME}}": app.father_name || '-',
-      "{{FATHER_JOB}}": app.father_job || '-',
-      "{{FATHER_INCOME}}": app.father_income ? Number(app.father_income).toLocaleString('th-TH') : '-',
-      "{{FATHER_PHONE}}": app.father_phone || '-',
-      
-      "{{MOTHER_NAME}}": app.mother_name || '-',
-      "{{MOTHER_JOB}}": app.mother_job || '-',
-      "{{MOTHER_INCOME}}": app.mother_income ? Number(app.mother_income).toLocaleString('th-TH') : '-',
-      "{{MOTHER_PHONE}}": app.mother_phone || '-',
-      
-      "{{PARENT_NAME}}": app.parent_name || app.guardian_name || '-',
-      "{{PARENT_JOB}}": app.parent_job || app.guardian_job || '-',
-      "{{PARENT_RELATION}}": app.parent_relation || '-',
-      "{{PARENT_INCOME}}": app.parent_income ? Number(app.parent_income).toLocaleString('th-TH') : '-',
-      "{{PARENT_PHONE}}": app.parent_phone || app.guardian_phone || '-',
-      
-      // ข้อมูลการสมัคร
-      "{{GRADE_LEVEL}}": app.grade_level || '-',
-      "{{ZONE_TYPE}}": app.zone_type || '-',
-      "{{EXAM_ROOM}}": app.exam_room || '-',
-      "{{READING_EVAL}}": app.reading_eval || '-',
-      
-      // 🖼️ รูปภาพ — ส่งเป็น URL ให้ GAS แทนที่กล่อง/ข้อความ {{..._IMAGE}} ใน Google Slides ด้วยรูป
-      // (ถ้าไม่มีรูป จะส่งค่าว่าง GAS จะลบข้อความ tag ออก)
-      "{{PHOTO_IMAGE}}": app.photo_url || '',
-      "{{ID_CARD_IMAGE}}": app.id_card_url || '',
-      "{{TRANSCRIPT_IMAGE}}": app.transcript_url || ''
+      "{{GUARDIAN_NAME}}": v(app.guardian_name),
+      "{{GUARDIAN_JOB}}": v(app.guardian_job),
+      "{{GUARDIAN_PHONE}}": v(app.guardian_phone),
+      "{{GUARDIAN_RELATION}}": v(app.guardian_relation),
+      "{{PARENT_NAME}}": v(app.guardian_name),
+      "{{PARENT_JOB}}": v(app.guardian_job),
+      "{{PARENT_PHONE}}": v(app.guardian_phone),
+      "{{PARENT_RELATION}}": v(app.guardian_relation),
+
+      // ข้อมูลการสอบ (ถ้ามี)
+      "{{EXAM_ROOM}}": v(app.exam_room),
+
+      // 🖼️ รูปภาพ
+      "{{PHOTO_IMAGE}}": app.photo_url || ''
     };
 
     // 5. ส่งข้อมูลไปยัง GAS
@@ -167,12 +202,12 @@ window.generateAdmissionPDF = async function(appId) {
       templateId: templateId,
       pdfFolderId: folderId,
       fileName: `ใบสมัคร_${app.app_id}_${fullName}`,
-      existingPdfUrl: app.pdf_url || null,   // ให้ GAS ลบ/ทับไฟล์เดิม ไม่สร้างซ้ำ (เหมือนระบบเยี่ยมบ้าน)
+      existingPdfUrl: app.pdf_url || null,
       replacements: replacements
     };
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000); // Timeout 30 วิ
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
     const response = await fetch(gasUrl, {
       method: 'POST',
@@ -180,10 +215,10 @@ window.generateAdmissionPDF = async function(appId) {
       body: JSON.stringify(payload),
       signal: controller.signal
     });
-    
+
     clearTimeout(timeoutId);
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    
+
     const rawText = await response.text();
     let result;
     try {
@@ -193,18 +228,18 @@ window.generateAdmissionPDF = async function(appId) {
     }
 
     if (result && result.status === 'success' && result.url) {
-      // บันทึกลิงก์ PDF ลงใบสมัคร เพื่อให้แอดมินเปิดดูจากหน้าแก้ไขได้
       try {
         const { error: saveErr } = await sb.from('applications').update({ pdf_url: result.url }).eq('app_id', appId);
         if (saveErr) console.warn('บันทึก pdf_url ไม่สำเร็จ:', saveErr.message);
       } catch (e) { console.warn('บันทึก pdf_url ไม่สำเร็จ', e); }
+      
       Swal.close();
-      const w = window.open(result.url, '_blank'); // เปิด PDF
+      const w = window.open(result.url, '_blank');
       window.lastPdfUrl = result.url;
-      window.lastPdfOpened = !!w;                  // false = ถูก popup blocker บล็อก
+      window.lastPdfOpened = !!w;
       return true;
     } else {
-      throw new Error(result.message || 'ประมวลผล PDF ไม่สำเร็จ');
+      throw new Error((result && result.message) || 'ประมวลผล PDF ไม่สำเร็จ');
     }
 
   } catch (err) {

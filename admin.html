@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="th">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,15 +17,47 @@
   <link rel="stylesheet" href="https://cdn.datatables.net/2.3.7/css/dataTables.tailwindcss.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
   <style>
     /* สไตล์ DataTables ปรับให้เข้ากับ Tailwind */
-    #appsTable_wrapper { border: 1px solid #DBEAFE; border-radius: 16px; overflow: hidden; background: #FFF; }
-    table#appsTable thead th { background: #DBEAFE; color: #1E40AF; font-weight: 600; padding: 14px 20px; border-bottom: 1px solid #BFDBFE; text-align: left; }
-    table#appsTable tbody td { padding: 14px 20px; border-bottom: 1px solid #F3F4F6; vertical-align: middle; }
-    .dark #appsTable_wrapper { background: #1F2937; border-color: #374151; }
-    .dark table#appsTable thead th { background: #1E3A8A; color: #E5E7EB; border-color: #374151; }
-    .dark table#appsTable tbody td { border-color: #374151; color: #D1D5DB; }
+    #appsTable_wrapper {
+      border: 1px solid #DBEAFE;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #FFF;
+    }
+
+    table#appsTable thead th {
+      background: #DBEAFE;
+      color: #1E40AF;
+      font-weight: 600;
+      padding: 14px 20px;
+      border-bottom: 1px solid #BFDBFE;
+      text-align: left;
+    }
+
+    table#appsTable tbody td {
+      padding: 14px 20px;
+      border-bottom: 1px solid #F3F4F6;
+      vertical-align: middle;
+    }
+
+    .dark #appsTable_wrapper {
+      background: #1F2937;
+      border-color: #374151;
+    }
+
+    .dark table#appsTable thead th {
+      background: #1E3A8A;
+      color: #E5E7EB;
+      border-color: #374151;
+    }
+
+    .dark table#appsTable tbody td {
+      border-color: #374151;
+      color: #D1D5DB;
+    }
   </style>
 </head>
 
@@ -34,39 +67,54 @@
   <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden"></div>
 
   <!-- ==================== SIDEBAR ==================== -->
-  <aside id="sidebar" class="sidebar-gradient text-white w-64 shrink-0 fixed inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-all duration-300 flex flex-col justify-between shadow-xl overflow-y-auto overflow-x-hidden">
+  <aside id="sidebar"
+    class="sidebar-gradient text-white w-64 shrink-0 fixed inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 transition-all duration-300 flex flex-col justify-between shadow-xl overflow-y-auto overflow-x-hidden">
     <div>
       <!-- Logo Area -->
       <div class="flex items-center justify-center h-20 border-b border-white/20 px-4 shrink-0">
-        <img src="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png" alt="Logo" class="h-10 shrink-0 bg-white/90 rounded-xl p-1 shadow-md">
-        <span id="sidebarText" class="text-xl font-bold ml-3 whitespace-nowrap overflow-hidden transition-all duration-300">วัดไร่ขิงวิทยา</span>
+        <img src="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png" alt="Logo"
+          class="h-10 shrink-0 bg-white/90 rounded-xl p-1 shadow-md">
+        <span id="sidebarText"
+          class="text-xl font-bold ml-3 whitespace-nowrap overflow-hidden transition-all duration-300">วัดไร่ขิงวิทยา</span>
       </div>
 
       <!-- Menu Items -->
       <div class="flex-1 px-3 py-6 space-y-2">
-        <p id="menuTitle" class="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-4 px-3 transition-opacity">เมนูหลัก</p>
-        
-        <a href="admin.html" class="sidebar-item active w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
-          <i class="bx bxs-dashboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">แดชบอร์ด</span>
+        <p id="menuTitle"
+          class="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-4 px-3 transition-opacity">เมนูหลัก</p>
+
+        <a href="admin.html"
+          class="sidebar-item active w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-dashboard w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">แดชบอร์ด</span>
         </a>
-        <a href="admin-students.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
-          <i class="bx bxs-user-pin w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการรายชื่อ ม.3</span>
+        <a href="admin-students.html"
+          class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-pin w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">จัดการรายชื่อ ม.3</span>
         </a>
-        <a data-super-only href="admin-staff.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
-          <i class="bx bxs-user-account w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการเจ้าหน้าที่</span>
+        <a data-super-only href="admin-staff.html"
+          class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-account w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">จัดการเจ้าหน้าที่</span>
         </a>
-        <a data-super-only href="admin-settings.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
-          <i class="bx bx-slider-alt w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">ตั้งค่าระบบ</span>
+        <a data-super-only href="admin-settings.html"
+          class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-slider-alt w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">ตั้งค่าระบบ</span>
         </a>
-        <a data-super-only href="admin-logs.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
-          <i class="bx bx-clipboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">บันทึกการใช้งาน</span>
+        <a data-super-only href="admin-logs.html"
+          class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-clipboard w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">บันทึกการใช้งาน</span>
         </a>
       </div>
     </div>
 
     <!-- Logout Button -->
     <div class="p-4">
-      <button onclick="Auth.logout()" class="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
+      <button onclick="Auth.logout()"
+        class="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
         <i class="bx bx-power-off"></i> <span class="sidebar-label">ออกจากระบบ</span>
       </button>
     </div>
@@ -74,40 +122,54 @@
 
   <!-- ==================== MAIN CONTENT ==================== -->
   <div id="mainContent" class="flex-1 flex flex-col min-w-0 lg:ml-64 transition-all duration-300">
-    
+
     <!-- Header -->
     <header class="navbar-hero-bg border-b border-blue-200/80 shadow-sm relative">
       <div class="w-full px-4 lg:pl-3 lg:pr-6 py-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-4">
-            <button onclick="toggleSidebar()" class="lg:hidden p-2 w-10 h-10 rounded-xl bg-white/90 text-blue-600 shadow-sm border border-blue-200"><i class="bx bx-menu"></i></button>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-xs font-semibold shadow-sm"><i class="bx bxs-school"></i> โรงเรียนวัดไร่ขิงวิทยา</span>
+            <button onclick="toggleSidebar()"
+              class="lg:hidden p-2 w-10 h-10 rounded-xl bg-white/90 text-blue-600 shadow-sm border border-blue-200"><i
+                class="bx bx-menu"></i></button>
+            <span
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-xs font-semibold shadow-sm"><i
+                class="bx bxs-school"></i> โรงเรียนวัดไร่ขิงวิทยา</span>
           </div>
           <div class="flex items-center gap-4">
-            <div class="hidden md:flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 text-xs font-medium text-slate-700 dark:text-gray-200 shadow-sm">
-              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i class="bx bxs-calendar"></i></span>
+            <div
+              class="hidden md:flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 text-xs font-medium text-slate-700 dark:text-gray-200 shadow-sm">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i
+                  class="bx bxs-calendar"></i></span>
               <span id="liveDateDisplay">-</span>
               <span class="text-slate-300">|</span>
-              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i class="bx bxs-time"></i></span>
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i
+                  class="bx bxs-time"></i></span>
               <span id="liveClockDisplay">--:--:-- น.</span>
             </div>
-            <div class="flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 shadow-sm">
-              <div class="w-7 h-7 rounded-full raised-icon-blue text-white flex items-center justify-center"><i class="bx bxs-user text-xs"></i></div>
+            <div
+              class="flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 shadow-sm">
+              <div class="w-7 h-7 rounded-full raised-icon-blue text-white flex items-center justify-center"><i
+                  class="bx bxs-user text-xs"></i></div>
               <div class="text-xs leading-tight">
                 <div class="font-bold text-slate-800 dark:text-white" id="adminName">-</div>
                 <div class="text-[10px] text-blue-600" id="adminRole">ผู้ดูแลระบบ</div>
               </div>
             </div>
-            <button onclick="Auth.changePasswordDialog()" class="w-10 h-10 rounded-xl bg-white/95 border border-blue-200/70 text-blue-600 shadow-sm hover:bg-blue-50 flex items-center justify-center"><i class="bx bxs-key"></i></button>
+            <button onclick="Auth.changePasswordDialog()"
+              class="w-10 h-10 rounded-xl bg-white/95 border border-blue-200/70 text-blue-600 shadow-sm hover:bg-blue-50 flex items-center justify-center"><i
+                class="bx bxs-key"></i></button>
           </div>
         </div>
         <div class="py-2 flex items-center gap-3.5">
-          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-lg shrink-0 border-2 border-blue-300">
+          <div
+            class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-lg shrink-0 border-2 border-blue-300">
             <i class="bx bxs-graduation text-2xl sm:text-3xl text-amber-400"></i>
           </div>
           <div>
-            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight title-navy">ระบบรับสมัคร<span class="title-accent">นักเรียนรอบโควตา</span></h1>
-            <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-gray-300 italic">Online School Admission System • ปีการศึกษา 2570</p>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight title-navy">ระบบรับสมัคร<span
+                class="title-accent">นักเรียนรอบโควตา</span></h1>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-gray-300 italic">Online School Admission
+              System • ปีการศึกษา 2570</p>
           </div>
         </div>
       </div>
@@ -116,40 +178,48 @@
     <!-- Content (เพิ่ม w-full เพื่อจำกัดความกว้าง) -->
     <main class="flex-1 p-4 md:p-6">
       <div class="w-full">
-        
+
         <!-- Stats Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6" id="view-dashboard">
           <!-- Card 1 -->
-          <div class="rounded-2xl p-4 bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 border border-blue-200 shadow-sm flex items-center justify-between">
+          <div
+            class="rounded-2xl p-4 bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 border border-blue-200 shadow-sm flex items-center justify-between">
             <div>
               <div class="text-xs font-semibold text-slate-600 mb-1">ผู้สมัครทั้งหมด</div>
               <div class="text-3xl font-extrabold text-slate-800" id="statTotal">0</div>
             </div>
-            <div class="w-12 h-12 rounded-2xl raised-icon-blue text-white flex items-center justify-center"><i class="bx bxs-group text-xl"></i></div>
+            <div class="w-12 h-12 rounded-2xl raised-icon-blue text-white flex items-center justify-center"><i
+                class="bx bxs-group text-xl"></i></div>
           </div>
           <!-- Card 2 -->
-          <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-50 via-green-50 to-teal-100 border border-emerald-200 shadow-sm flex items-center justify-between">
+          <div
+            class="rounded-2xl p-4 bg-gradient-to-br from-emerald-50 via-green-50 to-teal-100 border border-emerald-200 shadow-sm flex items-center justify-between">
             <div>
               <div class="text-xs font-semibold text-slate-600 mb-1">อนุมัติแล้ว</div>
               <div class="text-3xl font-extrabold text-slate-800" id="statApproved">0</div>
             </div>
-            <div class="w-12 h-12 rounded-2xl raised-icon-green text-white flex items-center justify-center"><i class="bx bx-check text-xl"></i></div>
+            <div class="w-12 h-12 rounded-2xl raised-icon-green text-white flex items-center justify-center"><i
+                class="bx bx-check text-xl"></i></div>
           </div>
           <!-- Card 3 -->
-          <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-100 border border-amber-200 shadow-sm flex items-center justify-between">
+          <div
+            class="rounded-2xl p-4 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-100 border border-amber-200 shadow-sm flex items-center justify-between">
             <div>
               <div class="text-xs font-semibold text-slate-600 mb-1">รอตรวจสอบ</div>
               <div class="text-3xl font-extrabold text-slate-800" id="statPending">0</div>
             </div>
-            <div class="w-12 h-12 rounded-2xl raised-icon-orange text-white flex items-center justify-center"><i class="bx bx-hourglass text-xl"></i></div>
+            <div class="w-12 h-12 rounded-2xl raised-icon-orange text-white flex items-center justify-center"><i
+                class="bx bx-hourglass text-xl"></i></div>
           </div>
           <!-- Card 4 -->
-          <div class="rounded-2xl p-4 bg-gradient-to-br from-rose-50 via-red-50 to-pink-100 border border-rose-200 shadow-sm flex items-center justify-between">
+          <div
+            class="rounded-2xl p-4 bg-gradient-to-br from-rose-50 via-red-50 to-pink-100 border border-rose-200 shadow-sm flex items-center justify-between">
             <div>
               <div class="text-xs font-semibold text-slate-600 mb-1">ไม่อนุมัติ</div>
               <div class="text-3xl font-extrabold text-slate-800" id="statRejected">0</div>
             </div>
-            <div class="w-12 h-12 rounded-2xl raised-icon-red text-white flex items-center justify-center"><i class="bx bx-x text-xl"></i></div>
+            <div class="w-12 h-12 rounded-2xl raised-icon-red text-white flex items-center justify-center"><i
+                class="bx bx-x text-xl"></i></div>
           </div>
         </div>
 
@@ -157,13 +227,15 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           <!-- Donut Chart -->
           <div class="glass-card rounded-2xl p-5 flex flex-col h-72">
-            <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2"><i class="bx bxs-pie-chart-alt-2 text-blue-500 mr-2"></i>สัดส่วนสถานะ</h3>
+            <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2"><i
+                class="bx bxs-pie-chart-alt-2 text-blue-500 mr-2"></i>สัดส่วนสถานะ</h3>
             <div class="flex-1 relative"><canvas id="chartStatus"></canvas></div>
           </div>
-          
+
           <!-- Bar Chart -->
           <div class="glass-card rounded-2xl p-5 lg:col-span-2 flex flex-col h-72">
-            <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2"><i class="bx bxs-bar-chart-alt-2 text-blue-500 mr-2"></i>ผู้สมัครแยกตามแผนการเรียน</h3>
+            <h3 class="text-sm font-bold text-gray-700 dark:text-gray-200 mb-2"><i
+                class="bx bxs-bar-chart-alt-2 text-blue-500 mr-2"></i>ผู้สมัครแยกตามแผนการเรียน</h3>
             <div class="flex-1 relative"><canvas id="chartPlans"></canvas></div>
           </div>
         </div>
@@ -172,18 +244,32 @@
         <div class="glass-card rounded-2xl p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-blue-100">
             <h2 class="text-lg font-bold text-gray-800"><i class="bx bx-list-ul text-blue-500 mr-2"></i>รายชื่อผู้สมัคร</h2>
+            
+            <!-- 🌟 ปุ่ม Import / Export Excel -->
+            <div class="flex items-center gap-2">
+              <input type="file" id="importExamFile" accept=".xlsx, .xls" class="hidden" onchange="handleImportExamFile(this)">
+              <button onclick="document.getElementById('importExamFile').click()" class="px-4 py-2 bg-blue-600 text-white rounded-xl font-bold text-sm shadow hover:bg-blue-700 transition-colors">
+                <i class="bx bx-import mr-1"></i> นำเข้าผลสอบ
+              </button>
+              <button onclick="exportDataToExcel()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-sm shadow hover:bg-emerald-700 transition-colors">
+                <i class="bx bxs-file-export mr-1"></i> ส่งออก Excel
+              </button>
+            </div>
           </div>
           
           <div class="overflow-x-auto">
-            <table id="appsTable" class="w-full text-sm text-left">
+            <table id="appsTable" class="w-full text-sm text-left whitespace-nowrap">
               <thead>
                 <tr>
                   <th>เลขสอบ</th>
+                  <th>เลขประจำตัว</th>
                   <th>ชื่อ-สกุล</th>
-                  <th>แผนการเรียน</th>
-                  <th>GPA</th>
-                  <th>สถานะ</th>
-                  <th>จัดการ</th>
+                  <th class="text-center">ชั้น</th>
+                  <th>แผนการเรียนหลัก</th>
+                  <th>แผนการเรียนสำรอง</th>
+                  <th class="text-center">GPA</th>
+                  <th class="text-center">สถานะ</th>
+                  <th class="text-center">จัดการ</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -195,15 +281,38 @@
     </main>
   </div>
 
-  <!-- Modal ดูรายละเอียด -->
+  <!-- Modal ดูรายละเอียด (แบบกว้าง) -->
   <div id="appModal" class="fixed inset-0 z-[100] hidden">
-    <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onclick="closeModal()"></div>
-    <div class="relative bg-white dark:bg-gray-800 w-full max-w-2xl mx-auto mt-20 rounded-2xl shadow-2xl p-6">
-      <div class="flex justify-between items-center border-b border-gray-200 pb-3 mb-4">
-        <h3 class="font-bold text-lg text-gray-800 dark:text-white" id="modalTitle">รายละเอียดใบสมัคร</h3>
-        <button onclick="closeModal()" class="text-gray-400 hover:text-red-500"><i class="bx bx-x text-xl"></i></button>
+    <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeModal()"></div>
+
+    <!-- กล่อง Modal ขนาดใหญ่ -->
+    <div
+      class="relative bg-white dark:bg-gray-800 w-full max-w-6xl mx-auto mt-6 md:mt-10 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden">
+
+      <!-- Header (ส่วนหัว) -->
+      <div
+        class="flex justify-between items-center px-6 py-4 border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 shrink-0">
+        <h3 class="font-bold text-xl text-gray-800 dark:text-white" id="modalTitle">รายละเอียดใบสมัคร</h3>
+        <button onclick="closeModal()" class="text-gray-400 hover:text-red-500 transition-colors"><i
+            class="bx bx-x text-2xl"></i></button>
       </div>
-      <div id="modalBody" class="space-y-4"></div>
+
+      <!-- Body (ส่วนเนื้อหา แบบ Scroll ได้) -->
+      <div id="modalBody" class="p-6 overflow-y-auto flex-1 text-sm bg-white dark:bg-gray-800">
+        <!-- เนื้อหาจะถูกโหลดด้วย JS -->
+      </div>
+
+      <!-- Footer (ส่วนปุ่มบันทึก) -->
+      <div
+        class="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex justify-end gap-3 shrink-0">
+        <button onclick="closeModal()"
+          class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 font-bold rounded-xl hover:bg-gray-50">ปิด</button>
+        <button onclick="saveAdminChanges()" id="btnSaveAdmin"
+          class="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 transition-all">
+          <i class="bx bxs-save mr-1"></i> บันทึกการแก้ไข
+        </button>
+      </div>
+
     </div>
   </div>
 
@@ -217,4 +326,5 @@
   <script src="assets/js/admin.js"></script>
   <script src="assets/js/admin-ui.js"></script>
 </body>
+
 </html>
