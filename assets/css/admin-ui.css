@@ -44,9 +44,6 @@ aside#sidebar a:hover { background: rgba(255, 255, 255, .18) !important; color: 
 .sidebar-item.active i, aside#sidebar a.bg-blue-50 i { color: rgb(var(--p-700)) !important; }
 .dark .sidebar-item.active, .dark aside#sidebar a.bg-blue-50 { background: rgb(var(--p-500)) !important; color: #fff !important; }
 .dark .sidebar-item.active i, .dark aside#sidebar a.bg-blue-50 i { color: #fff !important; }
-#sidebar.lg\:w-20 .sidebar-label, #sidebar.lg\:w-20 #sidebarText, #sidebar.lg\:w-20 #menuTitle { display: none !important; }
-#sidebar.lg\:w-20 .sidebar-item { justify-content: center; padding-left: 0; padding-right: 0; }
-#sidebar.lg\:w-20 .sidebar-item i { margin-right: 0 !important; }
 
 /* ---------- Header ---------- */
 header.sticky { background: rgba(255, 255, 255, .92) !important; border-color: rgb(var(--p-200)) !important; backdrop-filter: blur(8px); }
@@ -112,3 +109,9 @@ input[type=checkbox], input[type=radio] { accent-color: rgb(var(--p-600)) !impor
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: rgb(var(--p-50)); }
 ::-webkit-scrollbar-thumb { background: rgb(var(--p-300)); border-radius: 99px; }
+
+/* ---------- Sidebar ย่อ (ทำงานร่วมกับ theme.css / theme.js) ---------- */
+@media (min-width: 1024px) {
+  .sb-collapsed #sidebarText, .sb-collapsed #menuTitle { display: none !important; }
+  .sb-collapsed aside#sidebar > div:first-child > div:first-child { padding-left: 0; padding-right: 0; }
+}
