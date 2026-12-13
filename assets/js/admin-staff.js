@@ -145,7 +145,23 @@ async function deleteStaff(id, name) {
 // 4. เพิ่มเจ้าหน้าที่
 // ============================================================
 function openAddModal() { document.getElementById('addStaffModal').classList.remove('hidden'); }
-function closeAddModal() { document.getElementById('addStaffModal').classList.add('hidden'); }
+function closeAddModal() {
+  document.getElementById('addStaffModal').classList.add('hidden');
+  setStaffPwVisible(false); // ซ่อนรหัสผ่านกลับทุกครั้งที่ปิดหน้าต่าง
+}
+
+// ดวงตา แสดง/ซ่อนรหัสผ่าน (ฟอร์มเพิ่มเจ้าหน้าที่)
+function setStaffPwVisible(show) {
+  const input = document.getElementById('staffPassword');
+  const icon = document.getElementById('staffPwEye');
+  if (!input || !icon) return;
+  input.type = show ? 'text' : 'password';
+  icon.classList.toggle('bx-show', !show);
+  icon.classList.toggle('bx-hide', show);
+}
+function toggleStaffPw() {
+  setStaffPwVisible(document.getElementById('staffPassword').type === 'password');
+}
 
 document.getElementById('addStaffForm').onsubmit = async (e) => {
   e.preventDefault();

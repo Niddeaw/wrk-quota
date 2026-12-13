@@ -284,52 +284,6 @@ const Auth = {
   },
 
   // ==========================================================
-  // HEADER: แสดงชื่อผู้ใช้ใกล้ปุ่ม logout (ใช้ในหน้า admin)
-  // ==========================================================
-  displayUserNearLogout() {
-    const u = this.getUser();
-    if (!u) return;
-
-    const displayName = u.name || u.citizen_id || '';
-    const roleLabel = u.role === 'SUPERUSER' ? 'Super Admin'
-                    : u.role === 'ADMIN' ? 'เจ้าหน้าที่'
-                    : u.type === 'STUDENT' ? 'นักเรียน'
-                    : 'ผู้ใช้';
-
-    const findLogout = () => {
-      const sels = [
-        '[onclick*="Auth.logout"]', '[onclick*="logout"]',
-        'button[id*="logout" i]', 'a[id*="logout" i]', '[data-logout]',
-      ];
-      for (const s of sels) { const el = document.querySelector(s); if (el) return el; }
-      return Array.from(document.querySelectorAll('button, a'))
-        .find(el => /ออกจากระบบ/i.test((el.textContent || '').trim()));
-    };
-
-    const run = () => {
-      const btn = findLogout();
-      if (!btn || !btn.parentElement) return;
-      const parent = btn.parentElement;
-      if (parent.querySelector('.header-user-name')) return;
-
-      const existingName = document.getElementById('adminName');
-      if (existingName && existingName.textContent.trim() && existingName.textContent.trim() !== '-') return;
-
-      const el = document.createElement('span');
-      el.className = 'header-user-name';
-      el.style.cssText = 'display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#344054;margin-right:8px;white-space:nowrap';
-      el.innerHTML =
-        `<i class="fa-solid fa-circle-user" style="color:#465fff;font-size:16px"></i>` +
-        `<span>${displayName}</span>` +
-        `<span style="font-size:11px;font-weight:700;color:#465fff;background:#eef2ff;border:1px solid #c7d2fe;padding:1px 6px;border-radius:6px">${roleLabel}</span>`;
-      parent.insertBefore(el, btn);
-    };
-
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
-    else run();
-  },
-
-  // ==========================================================
   // SESSION / GUARD
   // ==========================================================
   getUser() {
@@ -359,9 +313,6 @@ const Auth = {
     return u;
   },
 
-  isAdmin(u)   { return !!u && u.type === 'STAFF' && (u.role === 'ADMIN' || u.role === 'SUPERUSER'); },
-  isSuper(u)   { return !!u && u.type === 'STAFF' && u.role === 'SUPERUSER'; },
-  isStudent(u) { return !!u && u.type === 'STUDENT'; },
 };
 
 // ============================================================

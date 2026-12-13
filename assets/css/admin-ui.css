@@ -1,31 +1,18 @@
 @import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap');
 
 /* =========================================
-   ตัวแปรสีธีม (ค่าเริ่มต้น = น้ำเงิน) — theme.js จะเขียนทับตามที่ผู้ใช้เลือก
-   รูปแบบ "R G B" ใช้ได้กับ rgb(var(--p-600)) และ rgb(var(--p-600) / .5)
+   admin-ui.css — ส่วนที่ "เฉพาะระบบนี้" เท่านั้น
+   สี/การ์ด/ไอคอนนูน/pill/พื้นหลัง/scrollbar อยู่ใน theme.css (ต้องโหลด theme.css ก่อนไฟล์นี้)
 ========================================= */
-:root {
-  --p-50: 239 246 255;  --p-100: 219 234 254; --p-200: 191 219 254; --p-300: 147 197 253;
-  --p-400: 96 165 250;  --p-500: 59 130 246;  --p-600: 37 99 235;   --p-700: 29 78 216;
-  --p-800: 30 64 175;   --p-900: 30 58 138;   --p-950: 23 37 84;
-}
 
 * { font-family: 'Anuphan', sans-serif; }
 .swal2-container { backdrop-filter: blur(5px); }
 input, select, textarea { font-size: 16px; }
-/* Boxicons ค่าเริ่มต้น 1.5rem → ให้ขนาดตามตัวอักษรรอบข้างเหมือน icon เดิม (text-xl ฯลฯ ยังใช้ได้) */
+/* Boxicons ค่าเริ่มต้น 1.5rem → ให้ขนาดตามตัวอักษรรอบข้าง (text-xl ฯลฯ ยังใช้ได้) */
 i.bx { font-size: 1.2em; line-height: 1; vertical-align: -0.14em; }
+body { overflow-x: hidden; }
 
-/* =========================================
-   THEME - ใช้ตัวแปร --p-* ทั้งหมด
-========================================= */
-body {
-  background: linear-gradient(135deg, rgb(var(--p-50)) 0%, #F8FAFC 50%, rgb(var(--p-100)) 100%);
-  color: #1E293B; overflow-x: hidden;
-}
-.dark body, body.dark { background: linear-gradient(135deg, #111827 0%, #1F2937 50%, rgb(var(--p-950)) 100%); color: #E5E7EB; }
-
-/* ---------- Sidebar (ทุกหน้า) ---------- */
+/* ---------- Sidebar: บังคับสีให้ตามธีมแม้มี class สีฟ้าเดิมใน HTML ---------- */
 .sidebar-gradient, aside#sidebar {
   background: linear-gradient(180deg, rgb(var(--p-500)) 0%, rgb(var(--p-600)) 48%, rgb(var(--p-700)) 100%) !important; color: #fff;
 }
@@ -34,8 +21,6 @@ aside#sidebar { border: 0 !important; box-shadow: 0 10px 25px rgb(var(--p-700) /
 aside#sidebar > div:first-child { border-color: rgba(255, 255, 255, .2) !important; }
 aside#sidebar .text-blue-700, aside#sidebar .text-blue-400 { color: #fff !important; }
 aside#sidebar p.text-gray-400, aside#sidebar p.text-blue-200 { color: rgb(var(--p-100)) !important; }
-.sidebar-item { transition: all .2s ease; color: rgb(var(--p-50)); }
-.sidebar-item:hover { background: rgba(255, 255, 255, .18); color: #fff; }
 aside#sidebar a { color: rgb(var(--p-50)) !important; transition: all .2s ease; }
 aside#sidebar a:hover { background: rgba(255, 255, 255, .18) !important; color: #fff !important; }
 .sidebar-item.active, aside#sidebar a.sidebar-item.active, aside#sidebar a.bg-blue-50 {
@@ -45,34 +30,17 @@ aside#sidebar a:hover { background: rgba(255, 255, 255, .18) !important; color: 
 .dark .sidebar-item.active, .dark aside#sidebar a.bg-blue-50 { background: rgb(var(--p-500)) !important; color: #fff !important; }
 .dark .sidebar-item.active i, .dark aside#sidebar a.bg-blue-50 i { color: #fff !important; }
 
-/* ---------- Header ---------- */
-header.sticky { background: rgba(255, 255, 255, .92) !important; border-color: rgb(var(--p-200)) !important; backdrop-filter: blur(8px); }
-.dark header.sticky { background: rgba(31, 41, 55, .92) !important; border-color: rgb(var(--p-900)) !important; }
-.navbar-hero-bg {
-  background-image: linear-gradient(90deg, rgb(var(--p-50) / .97) 0%, rgb(var(--p-50) / .82) 36%, rgb(var(--p-50) / 0) 68%), var(--hero, linear-gradient(135deg, rgb(var(--p-100)), rgb(var(--p-200))));
-  background-size: cover; background-position: right center; padding-bottom: 3.5rem;
+/* Sidebar ย่อ (ทำงานร่วมกับ theme.css / theme.js) */
+@media (min-width: 1024px) {
+  .sb-collapsed #sidebarText, .sb-collapsed #menuTitle { display: none !important; }
+  .sb-collapsed aside#sidebar > div:first-child > div:first-child { padding-left: 0; padding-right: 0; }
 }
-.dark .navbar-hero-bg { background-image: linear-gradient(90deg, rgba(17, 24, 39, .97) 0%, rgba(17, 24, 39, .85) 50%, rgb(var(--p-900) / .5) 100%); }
+
+/* ---------- Header: เว้นล่างให้การ์ดซ้อนขึ้นมาทับ ---------- */
+.navbar-hero-bg { padding-bottom: 3.5rem; }
 #view-dashboard { margin-top: -3rem; position: relative; z-index: 5; }
 /* ตัดเฉพาะแนวนอน โดยไม่ตัดการ์ดที่ซ้อนขึ้นไปบน Header */
 main { overflow-x: clip; }
-.title-navy { color: rgb(var(--p-900)); }
-.dark .title-navy { color: #F3F4F6; }
-.title-accent { background: linear-gradient(90deg, rgb(var(--p-600)), rgb(var(--p-400))); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.th-poster { background: rgb(var(--p-100)); }
-
-/* ---------- ไอคอนนูน ---------- */
-.raised-icon-blue   { background: linear-gradient(145deg, rgb(var(--p-400)), rgb(var(--p-600))); box-shadow: 0 6px 14px rgb(var(--p-600) / .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-.raised-icon-green  { background: linear-gradient(145deg, #4ADE80, #16A34A); box-shadow: 0 6px 14px rgba(22, 163, 74, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-.raised-icon-orange { background: linear-gradient(145deg, #FBBF24, #EA580C); box-shadow: 0 6px 14px rgba(234, 88, 12, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-.raised-icon-red    { background: linear-gradient(145deg, #F87171, #DC2626); box-shadow: 0 6px 14px rgba(220, 38, 38, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-.raised-icon-purple { background: linear-gradient(145deg, #A78BFA, #7C3AED); box-shadow: 0 6px 14px rgba(124, 58, 237, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-.raised-icon-teal   { background: linear-gradient(145deg, #2DD4BF, #0D9488); box-shadow: 0 6px 14px rgba(13, 148, 136, .35), inset 0 2px 3px rgba(255, 255, 255, .5); }
-
-/* ---------- การ์ด ---------- */
-.glass-card { background: rgba(255, 255, 255, .96); backdrop-filter: blur(8px); border: 1px solid rgb(var(--p-300) / .5); box-shadow: 0 6px 20px rgb(var(--p-600) / .07); }
-.dark .glass-card { background: rgba(31, 41, 55, .96); border-color: rgba(55, 65, 81, .8); box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
-main .rounded-2xl.border.bg-white { border-color: rgb(var(--p-300) / .5); box-shadow: 0 6px 20px rgb(var(--p-600) / .07); }
 
 /* ---------- ตาราง ---------- */
 main thead, main thead tr, main thead th { background: rgb(var(--p-100)) !important; color: rgb(var(--p-900)) !important; }
@@ -86,32 +54,8 @@ table#appsTable thead th { background: rgb(var(--p-100)) !important; color: rgb(
 .dark #appsTable_wrapper { border-color: #374151 !important; }
 .dark table#appsTable thead th { background: rgb(var(--p-900)) !important; color: #E5E7EB !important; border-color: #374151 !important; }
 
-/* ---------- ปุ่ม pill ---------- */
-.pill { padding: .2rem .65rem; font-size: 11px; font-weight: 600; border-radius: 9999px; transition: background .15s; }
-.pill-blue   { background: rgb(var(--p-100)); color: rgb(var(--p-700)); } .pill-blue:hover { background: rgb(var(--p-200)); }
-.pill-violet { background: #EDE9FE; color: #6D28D9; } .pill-violet:hover { background: #DDD6FE; }
-.pill-green  { background: #D1FAE5; color: #047857; } .pill-green:hover  { background: #A7F3D0; }
-.pill-red    { background: #FFE4E6; color: #BE123C; } .pill-red:hover    { background: #FECDD3; }
-
-/* ---------- ฟอร์ม ---------- */
-.inp { width: 100%; padding: .625rem .875rem; border-radius: .75rem; border: 1px solid #D1D5DB; background: #FFF; outline: none; transition: all .2s; }
-.dark .inp { background: #374151; border-color: #4B5563; color: #F3F4F6; }
-.inp:focus, .ta-input:focus { border-color: rgb(var(--p-500)) !important; box-shadow: 0 0 0 3px rgb(var(--p-500) / .15) !important; }
+/* ---------- ฟอร์ม / แท็บ / SweetAlert ---------- */
 input[type=checkbox], input[type=radio] { accent-color: rgb(var(--p-600)) !important; }
-.bg-\[\#465fff\] { background-color: rgb(var(--p-600)) !important; }
-.hover\:bg-\[\#3641f5\]:hover { background-color: rgb(var(--p-700)) !important; }
-.text-\[\#465fff\], .text-\[\#3641f5\] { color: rgb(var(--p-600)) !important; }
 .tab-btn.active { border-bottom-color: rgb(var(--p-600)) !important; color: rgb(var(--p-600)) !important; }
-
 /* ปุ่มยืนยันของ SweetAlert ที่ตั้งสีน้ำเงินไว้ (#2563eb) ให้ตามธีม */
 .swal2-confirm[style*="rgb(37, 99, 235)"] { background-color: rgb(var(--p-600)) !important; }
-
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: rgb(var(--p-50)); }
-::-webkit-scrollbar-thumb { background: rgb(var(--p-300)); border-radius: 99px; }
-
-/* ---------- Sidebar ย่อ (ทำงานร่วมกับ theme.css / theme.js) ---------- */
-@media (min-width: 1024px) {
-  .sb-collapsed #sidebarText, .sb-collapsed #menuTitle { display: none !important; }
-  .sb-collapsed aside#sidebar > div:first-child > div:first-child { padding-left: 0; padding-right: 0; }
-}
