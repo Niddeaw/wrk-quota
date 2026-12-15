@@ -253,6 +253,11 @@
               <button onclick="exportDataToExcel()" class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-sm shadow hover:bg-emerald-700 transition-colors">
                 <i class="bx bxs-file-export mr-1"></i> ส่งออก Excel
               </button>
+              <!-- 🗑️ ลบที่เลือก (เฉพาะ Super Admin) -->
+              <button data-super-only id="btnBulkDelete" onclick="deleteSelectedApps()" disabled
+                class="px-4 py-2 bg-rose-600 text-white rounded-xl font-bold text-sm shadow hover:bg-rose-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                <i class="bx bxs-trash mr-1"></i> ลบที่เลือก (<span id="bulkCount">0</span>)
+              </button>
             </div>
           </div>
           
@@ -260,6 +265,9 @@
             <table id="appsTable" class="w-full text-sm text-left whitespace-nowrap">
               <thead>
                 <tr>
+                  <th id="thSelect" class="text-center" style="width:40px">
+                    <input type="checkbox" id="chkAll" class="w-4 h-4 cursor-pointer" title="เลือกทั้งหมด (ตามผลการค้นหา)">
+                  </th>
                   <th>เลขสอบ</th>
                   <th>เลขประจำตัว</th>
                   <th>ชื่อ-สกุล</th>

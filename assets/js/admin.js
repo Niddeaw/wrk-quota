@@ -1,4 +1,5 @@
 const user = Auth.requireAuth(['ADMIN', 'SUPERUSER']);
+const isSuper = !!user && user.role === 'SUPERUSER';
 let dtTable = null;
 let chartStatusInstance = null;
 let chartPlansInstance = null;
@@ -77,6 +78,8 @@ function renderCharts(apps) {
 
 function renderTable(apps) {
   if (dtTable) { dtTable.destroy(); }
+  if (!isSuper) { const th = document.getElementById('thSelect'); if (th) th.remove(); }
+  const chkAll = document.getElementById('chkAll'); if (chkAll) { chkAll.checked = false; chkAll.indeterminate = false; }
   const tbody = document.querySelector('#appsTable tbody');
   
   tbody.innerHTML = apps.map(a => {
@@ -101,8 +104,17 @@ function renderTable(apps) {
          <button type="button" onclick="printPdf('${appIdEsc}')" title="รีเฟรช (สร้าง PDF ใหม่)" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-600 transition-colors"><i class="bx bx-refresh"></i></button>`
       : `<button type="button" onclick="printPdf('${appIdEsc}')" title="พิมพ์ PDF" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-600 transition-colors"><i class="bx bx-printer"></i></button>`;
 
+    // 🗑️ เฉพาะ Super Admin: Checkbox เลือกแถว + ปุ่มถังขยะ
+    const selectCell = isSuper
+      ? `<td class="text-center"><input type="checkbox" class="row-chk w-4 h-4 cursor-pointer" value="${appIdEsc}"></td>`
+      : '';
+    const trashBtn = isSuper
+      ? `<button type="button" onclick="deleteApps(['${appIdEsc}'])" title="ลบใบสมัคร" class="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"><i class="bx bxs-trash"></i></button>`
+      : '';
+
     return `
       <tr class="hover:bg-blue-50 transition-colors">
+        ${selectCell}
         <td class="font-mono font-bold text-blue-600">${appIdEsc}</td>
         <td class="font-mono text-gray-600">${a.student_code || '-'}</td>
         <td class="font-bold">${Utils.escapeHtml(a.full_name || '')}</td>
@@ -120,6 +132,7 @@ function renderTable(apps) {
               <i class="bx bx-detail"></i> รายละเอียด
             </button>
             ${pdfActions}
+            ${trashBtn}
           </div>
         </td>
       </tr>
@@ -128,9 +141,106 @@ function renderTable(apps) {
 
   dtTable = new DataTable('#appsTable', {
     pageLength: 10,
-    columnDefs: [{ targets: 8, orderable: false }], // คอลัมน์สุดท้าย (จัดการ) ห้าม Sort
+    order: [[isSuper ? 1 : 0, 'asc']], // เรียงตามเลขสอบ (ข้ามคอลัมน์ Checkbox)
+    columnDefs: [
+      ...(isSuper ? [{ targets: 0, orderable: false, searchable: false }] : []), // Checkbox
+      { targets: -1, orderable: false, searchable: false }                       // จัดการ
+    ],
     language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } }
   });
+
+  bindSelection();
+  updateSelectionUI();
+}
+
+/* ==========================================================
+   🗑️ ลบใบสมัคร (เฉพาะ Super Admin) — เลือกหลายแถว / เลือกทั้งหมด
+   ========================================================== */
+function allChecks(filteredOnly) {
+  if (!dtTable) return $();
+  const rows = filteredOnly ? dtTable.rows({ search: 'applied' }) : dtTable.rows();
+  return rows.nodes().to$().find('.row-chk'); // รวมทุกหน้า (ไม่เฉพาะหน้าที่แสดง)
+}
+
+function selectedIds() {
+  return allChecks(false).filter(':checked').map((_, el) => el.value).get();
+}
+
+function updateSelectionUI() {
+  if (!isSuper) return;
+  const ids = selectedIds();
+  const btn = document.getElementById('btnBulkDelete');
+  const cnt = document.getElementById('bulkCount');
+  if (btn) btn.disabled = ids.length === 0;
+  if (cnt) cnt.textContent = ids.length;
+
+  const head = document.getElementById('chkAll');
+  if (head) {
+    const f = allChecks(true);
+    const n = f.filter(':checked').length;
+    head.checked = f.length > 0 && n === f.length;
+    head.indeterminate = n > 0 && n < f.length;
+  }
+}
+
+function bindSelection() {
+  if (!isSuper) return;
+  $('#appsTable tbody').off('change.sel').on('change.sel', '.row-chk', updateSelectionUI);
+  $('#chkAll').off('change.sel').on('change.sel', function () {
+    allChecks(true).prop('checked', this.checked); // เลือก/ยกเลิก ทุกแถวที่ตรงกับการค้นหา (ทุกหน้า)
+    updateSelectionUI();
+  });
+  dtTable.on('search.dt', updateSelectionUI);
+}
+
+function deleteSelectedApps() {
+  deleteApps(selectedIds());
+}
+
+async function deleteApps(ids) {
+  if (!isSuper) return Swal.fire('ไม่มีสิทธิ์', 'เฉพาะ Super Admin เท่านั้นที่ลบใบสมัครได้', 'error');
+  if (!ids || !ids.length) return Swal.fire('แจ้งเตือน', 'กรุณาเลือกรายการที่ต้องการลบ', 'warning');
+
+  const multi = ids.length > 1;
+  const list = (window._apps || []).filter(a => ids.includes(a.app_id));
+  const preview = list.slice(0, 5)
+    .map(a => `• ${Utils.escapeHtml(a.app_id)} — ${Utils.escapeHtml(a.full_name || '-')}`).join('<br>');
+  const more = list.length > 5 ? `<br>...และอีก ${list.length - 5} รายการ` : '';
+
+  const r = await Swal.fire({
+    icon: 'warning',
+    title: multi ? `ลบใบสมัคร ${ids.length} รายการ?` : 'ลบใบสมัคร?',
+    html: `<div style="text-align:left;font-size:14px;line-height:1.7">${preview}${more}
+      <p style="color:#e11d48;font-size:12px;margin-top:10px">ข้อมูลจะถูกลบถาวรและไม่สามารถกู้คืนได้</p></div>`,
+    input: multi ? 'text' : undefined,
+    inputPlaceholder: multi ? 'พิมพ์ "ลบ" เพื่อยืนยัน' : undefined,
+    inputValidator: multi ? (v) => (v.trim() === 'ลบ' ? null : 'กรุณาพิมพ์คำว่า "ลบ" ให้ถูกต้อง') : undefined,
+    showCancelButton: true,
+    confirmButtonColor: '#e11d48',
+    confirmButtonText: '<i class="bx bxs-trash"></i> ลบถาวร',
+    cancelButtonText: 'ยกเลิก'
+  });
+  if (!r.isConfirmed) return;
+
+  Swal.fire({ title: 'กำลังลบข้อมูล...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+  try {
+    let deleted = 0;
+    for (let i = 0; i < ids.length; i += 100) {
+      const chunk = ids.slice(i, i + 100);
+      const { data, error } = await sb.from('applications').delete().in('app_id', chunk).select('app_id');
+      if (error) throw error;
+      deleted += (data || []).length;
+    }
+    if (deleted === 0) throw new Error('ไม่สามารถลบได้ (อาจไม่มีสิทธิ์ลบในฐานข้อมูล — ตรวจสอบนโยบาย RLS)');
+
+    await Utils.logAction('ลบใบสมัคร', user.name,
+      multi ? `ลบ ${deleted} รายการ: ${ids.slice(0, 20).join(', ')}${ids.length > 20 ? ' ...' : ''}` : `ลบ: ${ids[0]}`);
+    await Swal.fire({ icon: 'success', title: 'ลบสำเร็จ', text: `ลบใบสมัครแล้ว ${deleted} รายการ`, timer: 1500, showConfirmButton: false });
+    loadDashboardData();
+  } catch (err) {
+    console.error(err);
+    Swal.fire('ผิดพลาด', err.message, 'error');
+  }
 }
 
 /* ==========================================================
