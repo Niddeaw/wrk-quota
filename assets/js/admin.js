@@ -146,7 +146,8 @@ function renderTable(apps) {
       ...(isSuper ? [{ targets: 0, orderable: false, searchable: false }] : []), // Checkbox
       { targets: -1, orderable: false, searchable: false }                       // จัดการ
     ],
-    language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } }
+    language: { url: 'https://cdn.datatables.net/plug-ins/3.1.8/i18n/th.json' },
+    // language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } }
   });
 
   bindSelection();
