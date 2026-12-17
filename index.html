@@ -124,7 +124,8 @@
       try {
         const profile = await Auth.login(id, pw);
         Swal.close();
-        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html' : 'dashboard.html';
+        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html'
+                     : profile.role === 'TEACHER' ? 'teacher.html' : 'dashboard.html';
         window.location.href = target;
       } catch (err) {
         Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');

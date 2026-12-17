@@ -225,7 +225,7 @@ async function searchUsersForReset() {
   try {
     const rows = await Auth.searchUsers(term);
     if (!rows.length) { tbody.innerHTML = '<tr><td colspan="4" class="text-center py-6 text-gray-400">ไม่พบผู้ใช้</td></tr>'; return; }
-    const ROLE = { USER: 'ผู้สมัคร', ADMIN: 'เจ้าหน้าที่', SUPERUSER: 'Super Admin' };
+    const ROLE = { USER: 'ผู้สมัคร', ADMIN: 'เจ้าหน้าที่', TEACHER: 'ครูที่ปรึกษา', SUPERUSER: 'Super Admin' };
     tbody.innerHTML = rows.map(p => {
       userCache.set(p.id, p);
       const btn = p.id === user.id

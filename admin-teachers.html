@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการครูที่ปรึกษา | โรงเรียนวัดไร่ขิงวิทยา</title>
+  <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
+  </script>
+  <script src="assets/js/theme.js"></script>
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body class="min-h-screen flex text-gray-800 dark:text-gray-200 transition-colors duration-300">
+
+  <div id="sidebarOverlay" class="tk-overlay"></div>
+
+  <aside id="sidebar" class="sidebar-gradient tk-sidebar text-white shrink-0 justify-between shadow-xl">
+    <div>
+      <div class="flex items-center justify-center h-20 border-b border-white/20 px-4 shrink-0">
+        <img src="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png" alt="Logo" class="h-10 shrink-0 bg-white/90 rounded-xl p-1 shadow-md">
+        <span id="sidebarText" class="text-xl font-bold ml-3 whitespace-nowrap overflow-hidden transition-all duration-300">วัดไร่ขิงวิทยา</span>
+      </div>
+
+      <div class="flex-1 px-3 py-6 space-y-2">
+        <p id="menuTitle" class="text-[11px] font-bold text-blue-200 uppercase tracking-wider mb-4 px-3 transition-opacity">เมนูหลัก</p>
+
+        <a href="admin.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-dashboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">แดชบอร์ด</span>
+        </a>
+        <a href="admin-students.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-pin w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการรายชื่อ ม.3</span>
+        </a>
+        <a data-super-only href="admin-staff.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-user-account w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการเจ้าหน้าที่</span>
+        </a>
+        <!-- admin-ui.js จะเติมเมนู "จัดการครูที่ปรึกษา" ตรงนี้ให้ทุกหน้าอัตโนมัติ -->
+        <a data-super-only href="admin-settings.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-slider-alt w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">ตั้งค่าระบบ</span>
+        </a>
+        <a data-super-only href="admin-logs.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bx-clipboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">บันทึกการใช้งาน</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="p-4">
+      <button onclick="Auth.logout()" class="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white font-bold text-sm rounded-xl transition-colors flex items-center justify-center gap-2">
+        <i class="bx bx-power-off"></i> <span class="sidebar-label">ออกจากระบบ</span>
+      </button>
+    </div>
+  </aside>
+
+  <div id="mainContent" class="tk-main flex flex-col">
+    <header class="navbar-hero-bg border-b border-blue-200/80 shadow-sm relative">
+      <div class="w-full px-4 lg:pl-3 lg:pr-6 py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-4">
+            <button type="button" data-sidebar-toggle class="tk-sb-toggle"><i class="bx bx-menu"></i></button>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500 text-white text-xs font-semibold shadow-sm"><i class="bx bxs-school"></i> โรงเรียนวัดไร่ขิงวิทยา</span>
+          </div>
+          <div class="flex items-center gap-4">
+            <div class="hidden md:flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 text-xs font-medium text-slate-700 dark:text-gray-200 shadow-sm">
+              <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i class="bx bxs-calendar"></i></span>
+              <span id="liveDateDisplay">-</span>
+              <span class="text-slate-300">|</span>
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center"><i class="bx bxs-time"></i></span>
+              <span id="liveClockDisplay">--:--:-- น.</span>
+            </div>
+            <div class="flex items-center gap-2 bg-white/95 dark:bg-gray-800/90 px-3 py-1.5 rounded-xl border border-blue-200/70 shadow-sm">
+              <div class="w-7 h-7 rounded-full raised-icon-blue text-white flex items-center justify-center"><i class="bx bxs-user text-xs"></i></div>
+              <div class="text-xs leading-tight">
+                <div class="font-bold text-slate-800 dark:text-white" id="adminName">-</div>
+                <div class="text-[10px] text-blue-600" id="adminRole">Super Admin</div>
+              </div>
+            </div>
+            <button onclick="Auth.changePasswordDialog()" class="w-10 h-10 rounded-xl bg-white/95 border border-blue-200/70 text-blue-600 shadow-sm hover:bg-blue-50 flex items-center justify-center"><i class="bx bxs-key"></i></button>
+          </div>
+        </div>
+        <div class="py-2 flex items-center gap-3.5">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-800 text-white flex items-center justify-center shadow-lg shrink-0 border-2 border-blue-300">
+            <i class="bx bxs-chalkboard text-2xl sm:text-3xl text-amber-400"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight title-navy">จัดการ<span class="title-accent">ครูที่ปรึกษา</span></h1>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600 dark:text-gray-300 italic">เพิ่มทีละคนหรือนำเข้าจาก Excel • Username = xxx@wrk.ac.th • รหัสผ่าน = เลขประชาชน</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="tk-content flex-1">
+      <div class="w-full -mt-12 relative z-[5]">
+
+        <!-- Toolbar -->
+        <div class="glass-card rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="downloadTeacherTemplate()" class="px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-xl font-bold hover:bg-gray-50 transition-colors text-sm">
+              <i class="bx bx-download mr-1"></i> ดาวน์โหลดแม่แบบ
+            </button>
+            <input type="file" id="importTeacherFile" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportTeachers(this)">
+            <button onclick="document.getElementById('importTeacherFile').click()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors text-sm shadow-lg shadow-emerald-500/30">
+              <i class="bx bx-import mr-1"></i> นำเข้าจาก Excel
+            </button>
+          </div>
+          <button onclick="openAddModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-xl shadow-lg shadow-blue-500/30 transition-all text-sm">
+            <i class="bx bx-plus mr-1"></i> เพิ่มครูที่ปรึกษา
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-gray-100 dark:border-gray-700">
+            <input id="teacherSearch" type="text" oninput="renderTeachers()" placeholder="ค้นหาชื่อ / Username / ห้อง..."
+              class="w-full md:w-80 px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-gray-500 dark:text-gray-300 text-sm border-b border-gray-200 dark:border-gray-700">
+                  <th class="px-6 py-4 font-medium">ชื่อ-นามสกุล</th>
+                  <th class="px-6 py-4 font-medium">Username (อีเมลเข้าระบบ)</th>
+                  <th class="px-6 py-4 font-medium text-center">ห้องที่ปรึกษา</th>
+                  <th class="px-6 py-4 font-medium text-center">สถานะ</th>
+                  <th class="px-6 py-4 font-medium text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="teacherTableBody" class="text-sm divide-y divide-gray-100 dark:divide-gray-700">
+                <tr><td colspan="5" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลด...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal เพิ่มครู -->
+  <div id="addTeacherModal" class="fixed inset-0 z-[100] hidden">
+    <div class="absolute inset-0 bg-gray-900/50 backdrop-blur-sm" onclick="closeAddModal()"></div>
+    <div class="relative bg-white dark:bg-gray-800 w-full max-w-md mx-auto mt-20 rounded-2xl shadow-2xl p-6 md:p-8">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-xl font-bold text-gray-800 dark:text-white">เพิ่มครูที่ปรึกษา</h3>
+        <button onclick="closeAddModal()" class="text-gray-400 hover:text-red-500"><i class="bx bx-x text-xl"></i></button>
+      </div>
+      <form id="addTeacherForm" class="space-y-4" autocomplete="off">
+        <div>
+          <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">ชื่อ-นามสกุล <span class="text-rose-500">*</span></label>
+          <input type="text" id="tName" required class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">Username <span class="text-rose-500">*</span></label>
+          <div class="flex items-center">
+            <input type="text" id="tUser" required placeholder="เช่น somchai.j" class="flex-1 min-w-0 px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-l-xl focus:ring-2 focus:ring-blue-500 outline-none">
+            <span class="px-3 py-2.5 bg-gray-100 dark:bg-gray-700 border border-l-0 border-gray-200 dark:border-gray-600 rounded-r-xl text-sm text-gray-500">@wrk.ac.th</span>
+          </div>
+          <p class="text-[11px] text-gray-400 mt-1">ครูใช้เฉพาะส่วนหน้า @ ในการเข้าสู่ระบบ</p>
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">เลขประชาชน 13 หลัก (ใช้เป็นรหัสผ่าน) <span class="text-rose-500">*</span></label>
+          <input type="text" id="tCid" required inputmode="numeric" maxlength="13" pattern="\d{13}" class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl font-mono focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">ห้องที่ปรึกษา <span class="text-rose-500">*</span></label>
+          <input type="text" id="tRoom" required placeholder="เช่น 1 หรือ ม.3/1 (หลายห้องคั่นด้วย , )" class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+        <div class="pt-3 flex justify-end gap-3">
+          <button type="button" onclick="closeAddModal()" class="px-5 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl font-bold text-gray-700 dark:text-gray-200">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-500/30">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="assets/js/admin-teachers.js"></script>
+  <script src="assets/js/admin-ui.js"></script>
+</body>
+
+</html>
