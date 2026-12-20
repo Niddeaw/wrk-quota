@@ -166,7 +166,7 @@ function toggleStaffPw() {
 document.getElementById('addStaffForm').onsubmit = async (e) => {
   e.preventDefault();
   const fullName = document.getElementById('staffName').value.trim();
-  const username = document.getElementById('staffUsername').value.trim();
+  const username = document.getElementById('staffUsername').value.trim().toLowerCase().replace(/@wrk\.ac\.th$/i, '');
   const password = document.getElementById('staffPassword').value;
 
   Swal.fire({ title: 'กำลังสร้างบัญชี...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
@@ -176,7 +176,7 @@ document.getElementById('addStaffForm').onsubmit = async (e) => {
     if (!adminSession) throw new Error('ไม่พบ Session ของแอดมิน');
 
     const { data: newUser, error: signUpError } = await sb.auth.signUp({
-      email: `${username}@${CONFIG.EMAIL_DOMAIN}`,
+      email: staffEmail(username),
       password: password,
       options: {
         data: { citizen_id: username, role: 'ADMIN', full_name: fullName }

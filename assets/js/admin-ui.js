@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // เติมเมนู "จัดการครูที่ปรึกษา" ต่อจาก "จัดการเจ้าหน้าที่" (ไม่ต้องแก้ sidebar ทีละหน้า)
 document.addEventListener('DOMContentLoaded', () => {
   try {
-    const u = (typeof Auth !== 'undefined') ? Auth.getUser() : null;
+    const u = window.Auth && Auth.getUser();
     if (!u || u.role !== 'SUPERUSER') return;
     const sb = document.getElementById('sidebar');
     if (!sb || sb.querySelector('a[href="admin-teachers.html"]')) return;

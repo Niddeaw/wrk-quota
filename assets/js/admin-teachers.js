@@ -48,27 +48,18 @@ async function createTeacherAccount({ username, fullName, password, homeroom }) 
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'wrk-teacher-signup' }
   });
 
-  const email = staffEmail(username);
   const { data, error } = await tmp.auth.signUp({
-    email,
+    email: staffEmail(username),
     password,
     options: { data: { citizen_id: username, role: 'USER', full_name: fullName } }
   });
-
-  let id = null;
-  const exists = (error && /already|registered/i.test(error.message)) ||
-                 (!error && data && data.user && data.user.identities && data.user.identities.length === 0);
-  if (exists) {
-    // มีบัญชีอยู่แล้ว (เช่น นำเข้าซ้ำหลังล้มเหลว) → ยืนยันตัวตนด้วยรหัสผ่านที่ตั้งไว้ แล้วกำหนดสิทธิ์ต่อ
-    const { data: si, error: siErr } = await tmp.auth.signInWithPassword({ email, password });
-    if (siErr || !si || !si.user) throw new Error('มี Username นี้อยู่แล้ว แต่เข้าสู่ระบบเพื่อกำหนดสิทธิ์ไม่ได้ [' + ((siErr && (siErr.code || siErr.message)) || 'no user') + ']');
-    id = si.user.id;
-  } else if (error) {
-    throw new Error(error.message + ' [' + (error.code || error.status || '') + ']');
-  } else {
-    id = data && data.user && data.user.id;
+  if (error) {
+    if (/already|registered/i.test(error.message)) throw new Error('มี Username นี้อยู่ในระบบแล้ว');
+    throw new Error(error.message);
   }
+  const id = data && data.user && data.user.id;
   if (!id) throw new Error('ไม่พบรหัสบัญชีที่สร้าง (ตรวจว่าปิด Confirm email ใน Supabase Auth แล้ว)');
+  if (data.user.identities && data.user.identities.length === 0) throw new Error('มี Username นี้อยู่ในระบบแล้ว');
 
   const { error: e2 } = await sb.rpc('admin_set_teacher', { target_id: id, p_homeroom: homeroom, p_full_name: fullName });
   if (e2) throw new Error('กำหนดสิทธิ์ครูไม่สำเร็จ: ' + e2.message);
@@ -289,40 +280,21 @@ async function handleImportTeachers(input) {
       didOpen: () => Swal.showLoading()
     });
 
-    // ข้ามครูที่มีบัญชีอยู่แล้ว (ประหยัดโควตา Auth ของ Supabase)
-    const { data: exRows } = await sb.from('profiles').select('citizen_id').eq('role', 'TEACHER');
-    const have = new Set((exRows || []).map(r => String(r.citizen_id).toLowerCase()));
-    const todo = valid.filter(t => !have.has(t.username));
-    const skipped = valid.length - todo.length;
-
-    const sleep = ms => new Promise(r => setTimeout(r, ms));
-    const say = m => { const el = document.getElementById('impText'); if (el) el.textContent = m; };
-
     let ok = 0; const failed = [];
-    for (let i = 0; i < todo.length; i++) {
-      const t = todo[i];
-      for (let attempt = 0; ; attempt++) {
-        say(`${i + 1} / ${todo.length} — ${t.username}`);
-        try { await createTeacherAccount(t); ok++; break; }
-        catch (e) {
-          if (/rate.?limit/i.test(e.message) && attempt < 4) {
-            // ชนโควตา Supabase → รอแล้วลองใหม่
-            for (let s = 45; s > 0; s--) { say(`ชนโควตาของ Supabase — รอ ${s} วินาที แล้วทำต่อ (${i + 1} / ${todo.length})`); await sleep(1000); }
-            continue;
-          }
-          failed.push(`${t.username}: ${e.message}`);
-          break;
-        }
-      }
-      await sleep(400);
+    for (let i = 0; i < valid.length; i++) {
+      const t = valid[i];
+      const el = document.getElementById('impText');
+      if (el) el.textContent = `${i + 1} / ${valid.length} — ${t.username}`;
+      try { await createTeacherAccount(t); ok++; }
+      catch (e) { failed.push(`${t.username}: ${e.message}`); }
     }
 
-    await Utils.logAction('นำเข้าครูที่ปรึกษา', user.name, `สำเร็จ ${ok} / ข้าม ${skipped} / ล้มเหลว ${failed.length + invalid.length}`);
+    await Utils.logAction('นำเข้าครูที่ปรึกษา', user.name, `สำเร็จ ${ok} / ล้มเหลว ${failed.length + invalid.length}`);
     const problems = [...invalid, ...failed];
     Swal.fire({
       icon: problems.length ? (ok ? 'warning' : 'error') : 'success',
       title: 'นำเข้าเสร็จสิ้น',
-      html: `สร้างสำเร็จ <b>${ok}</b> รายการ` + (skipped ? `<br>ข้าม (มีบัญชีครูอยู่แล้ว) <b>${skipped}</b> รายการ` : '') +
+      html: `สร้างสำเร็จ <b>${ok}</b> รายการ` +
         (problems.length
           ? `<br>ไม่สำเร็จ <b>${problems.length}</b> รายการ<div style="text-align:left;font-size:12px;margin-top:10px;max-height:180px;overflow:auto;color:#e11d48">${problems.slice(0, 30).map(esc).join('<br>')}${problems.length > 30 ? '<br>...' : ''}</div>`
           : '')

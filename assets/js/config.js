@@ -10,4 +10,9 @@ const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, 
   auth: { persistSession: true, autoRefreshToken: true }
 });
 
-function staffEmail(username) { return `${username}@${CONFIG.EMAIL_DOMAIN}`; }
+// รับได้ทั้ง "jirasak.j" และ "jirasak.j@wrk.ac.th" (ตัดโดเมนที่ซ้ำออกแล้วต่อใหม่ให้เสมอ)
+function staffEmail(username) {
+  const u = String(username == null ? '' : username).trim().toLowerCase()
+    .replace(new RegExp('@' + CONFIG.EMAIL_DOMAIN.replace(/\./g, '\\.') + '$', 'i'), '');
+  return `${u}@${CONFIG.EMAIL_DOMAIN}`;
+}
