@@ -174,6 +174,12 @@
     const user = Auth.requireAuth(null, ['STUDENT']);
     if (user) loadData();
 
+    // เปิดด้วย window.open (ไม่ใช้ <a target=_blank>) เพื่อให้แท็บใหม่ได้ข้อมูลล็อกอินของนักเรียนไปยืนยันตัวตนกับฐานข้อมูล
+    function openPrint(id) {
+      const w = window.open('print.html?id=' + encodeURIComponent(id), '_blank');
+      if (!w) Swal.fire('ถูกบล็อก', 'เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up', 'warning');
+    }
+
     async function loadData() {
       try {
         const { data, error } = await sb.rpc('student_get_application', {
@@ -193,6 +199,7 @@
           let sName = user.name || 'นักเรียน';
           let sRoom = '-';
 
+          let profileData = null;
           // 🌟 ใช้ RPC student_get_profile ดึงข้อมูลนักเรียน (แก้เรื่อง RLS และชื่อคอลัมน์)
           try {
             const { data: profile, error: pErr } = await sb.rpc('student_get_profile', {
@@ -201,6 +208,7 @@
             });
 
             if (!pErr && profile) {
+              profileData = profile;
               sName = profile.full_name || profile.name || sName;
               // ถ้ามีค่า room ให้จัดรูปแบบเป็น ม.3/X
               if (profile.room) {
@@ -212,6 +220,12 @@
           } catch (err) {
             console.warn('Could not fetch student profile via RPC', err);
           }
+
+          // 🚫 ตรวจสถานะห้ามสมัคร (รองรับทั้งชื่อคอลัมน์ apply_status / status)
+          const pf = profileData || {}, sd = user.student_data || {};
+          const stStatus = String(pf.apply_status ?? pf.status ?? sd.apply_status ?? sd.status ?? '').toUpperCase();
+          const isBlocked = stStatus === 'BLOCK';
+          const blockReason = pf.apply_block_reason || pf.block_reason || sd.apply_block_reason || sd.block_reason || '';
 
           document.getElementById('content').innerHTML = `
           <div class="space-y-6">
@@ -232,7 +246,16 @@
               </div>
             </div>
 
-            <!-- ส่วนแจ้งเตือนยังไม่สมัคร -->
+            <!-- ส่วนแจ้งเตือนยังไม่สมัคร / ห้ามสมัคร -->
+            ${isBlocked ? `
+            <div class="glass-card rounded-3xl p-10 text-center border-rose-200">
+              <div class="w-20 h-20 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-white shadow-sm">
+                <i class="bx bxs-error-circle text-4xl"></i>
+              </div>
+              <h2 class="text-2xl font-bold text-rose-700 mb-2">คุณไม่สามารถสมัครได้</h2>
+              <p class="text-rose-600 font-medium">เนื่องจาก ${Utils.escapeHtml(blockReason || 'ไม่ผ่านเกณฑ์การสมัคร')}</p>
+              <p class="text-sm text-gray-500 mt-4">หากต้องการสอบถามเพิ่มเติม กรุณาติดต่อฝ่ายทะเบียนวัดผล</p>
+            </div>` : `
             <div class="glass-card rounded-3xl p-10 text-center">
               <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-white shadow-sm">
                 <i class="bx bxs-file-plus text-4xl"></i>
@@ -242,7 +265,7 @@
               <a href="apply.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-xl shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5">
                 สมัครเรียนเลย
               </a>
-            </div>
+            </div>`}
           </div>
         `;
           return;
@@ -318,9 +341,9 @@
 
         // แสดงปุ่มพิมพ์ PDF (ใช้ app_id เพื่อความชัวร์)
         printBox.innerHTML = `
-          <a href="print.html?id=${app.app_id || app.id}" target="_blank" class="inline-flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-4 py-2 rounded-xl transition-colors border border-blue-200 shadow-sm text-sm">
+          <button type="button" data-id="${Utils.escapeHtml(app.app_id || app.id)}" onclick="openPrint(this.dataset.id)" class="inline-flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-4 py-2 rounded-xl transition-colors border border-blue-200 shadow-sm text-sm">
             <i class="bx bxs-file-pdf text-lg text-rose-500"></i> พิมพ์ใบสมัคร (PDF)
-          </a>`;
+          </button>`;
 
         document.getElementById('schoolName').textContent = 'โรงเรียนวัดไร่ขิงวิทยา';
         document.getElementById('schoolType').textContent = 'โรงเรียนรัฐบาล';

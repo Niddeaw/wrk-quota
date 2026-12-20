@@ -7,9 +7,30 @@ window.generateAdmissionPDF = async function (appId) {
   const Swal = window.Swal;
 
   // 1. ดึงข้อมูลใบสมัคร
-  const { data: app, error: appError } = await sb.from('applications').select('*').eq('app_id', appId).single();
-  if (appError || !app) {
-    Swal.fire('ผิดพลาด', 'ไม่พบข้อมูลใบสมัคร', 'error');
+  //    - เจ้าหน้าที่ (มี Supabase session): อ่านตารางตรงๆ ตามสิทธิ์ RLS
+  //    - นักเรียน (ไม่มี session): ใช้ RPC ยืนยันตัวตนด้วยรหัสนักเรียน + เลขบัตร (ได้เฉพาะใบสมัครของตัวเอง)
+  let app = null;
+  let viaStudent = false;
+  let studentAuth = null;
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    const r = await sb.from('applications').select('*').eq('app_id', appId).maybeSingle();
+    app = r.data || null;
+  }
+  if (!app) {
+    try { studentAuth = JSON.parse(sessionStorage.getItem('wrk_user')); } catch (_) {}
+    if (studentAuth && studentAuth.type === 'STUDENT') {
+      const r = await sb.rpc('student_get_my_application', {
+        p_student_code: String(studentAuth.student_code),
+        p_citizen_id: String(studentAuth.citizen_id)
+      });
+      const mine = r.data && r.data.success ? r.data.application : null;
+      if (mine && String(mine.app_id) === String(appId)) { app = mine; viaStudent = true; }
+    }
+  }
+  if (!app) {
+    Swal.fire('ผิดพลาด', 'ไม่พบข้อมูลใบสมัคร หรือไม่มีสิทธิ์เข้าถึง (กรุณาเปิดจากปุ่มพิมพ์ในระบบ)', 'error');
     return false;
   }
 
@@ -229,7 +250,19 @@ window.generateAdmissionPDF = async function (appId) {
 
     if (result && result.status === 'success' && result.url) {
       try {
-        const { error: saveErr } = await sb.from('applications').update({ pdf_url: result.url }).eq('app_id', appId);
+        let saveErr = null;
+        if (viaStudent) {
+          const r = await sb.rpc('student_set_pdf_url', {
+            p_student_code: String(studentAuth.student_code),
+            p_citizen_id: String(studentAuth.citizen_id),
+            p_app_id: String(appId),
+            p_url: result.url
+          });
+          saveErr = r.error;
+        } else {
+          const r = await sb.from('applications').update({ pdf_url: result.url }).eq('app_id', appId);
+          saveErr = r.error;
+        }
         if (saveErr) console.warn('บันทึก pdf_url ไม่สำเร็จ:', saveErr.message);
       } catch (e) { console.warn('บันทึก pdf_url ไม่สำเร็จ', e); }
       

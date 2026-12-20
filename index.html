@@ -128,7 +128,23 @@
                      : profile.role === 'TEACHER' ? 'teacher.html' : 'dashboard.html';
         window.location.href = target;
       } catch (err) {
-        Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');
+        if (err.blocked) {
+          // นักเรียนถูกระงับสิทธิ์สมัคร (ข้อความจากฐานข้อมูลคือเหตุผล เช่น "ติด 0")
+          const reason = String(err.message || '').replace(/^เนื่องจาก\s*/, '').trim();
+          Swal.fire({
+            icon: 'warning',
+            title: 'ไม่สามารถสมัครเรียนได้',
+            html: `<div style="font-size:15px;line-height:1.8">
+              คุณไม่มีสิทธิ์สมัครเรียนในรอบโควตา<br>
+              เนื่องจาก <b style="color:#e11d48">${Utils.escapeHtml(reason || 'ไม่ผ่านเกณฑ์การสมัคร')}</b>
+              <div style="margin-top:12px;font-size:13px;color:#6b7280">
+                หากต้องการสอบถามหรือแก้ไขผลการเรียน<br>กรุณาติดต่อฝ่ายทะเบียนวัดผล หรือครูที่ปรึกษา
+              </div></div>`,
+            confirmButtonText: 'ตกลง'
+          });
+        } else {
+          Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');
+        }
       }
     };
   </script>

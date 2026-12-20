@@ -62,12 +62,16 @@ async function init() {
     const student = await loadStudent();
     state.student = student;
 
-    if (student.status === 'BLOCK') {
-      await Swal.fire({ icon: 'error', title: 'ไม่สามารถสมัครได้', text: student.block_reason || 'คุณถูกระงับสิทธิ์', confirmButtonText: 'กลับหน้าหลัก' });
+    const _st = String(student.apply_status ?? student.status ?? '').toUpperCase();
+    if (_st === 'BLOCK') {
+      await Swal.fire({ icon: 'error', title: 'ไม่สามารถสมัครได้', text: student.apply_block_reason || student.block_reason || 'คุณถูกระงับสิทธิ์', confirmButtonText: 'กลับหน้าหลัก' });
       return (window.location.href = 'dashboard.html');
     }
 
-    const { data: existingRows } = await sb.from('applications').select('id,app_id,status').eq('student_code', student.student_code).limit(1);
+    // ตรวจใบสมัครเดิมผ่าน RPC (ตาราง applications ปิดไม่ให้ anon อ่านตรงๆ แล้ว)
+    const myApp = await fetchMyApplication();
+    state.existingApp = myApp;
+    const existingRows = myApp ? [myApp] : [];
     
     if (existingRows && existingRows.length > 0) {
       const existing = existingRows[0];
@@ -119,6 +123,19 @@ async function init() {
     console.error('[apply-form] init error:', e);
     Swal.fire('ผิดพลาด', e.message, 'error');
   }
+}
+
+/* ============================================================
+   ดึงใบสมัครของตัวเองผ่าน RPC (ยืนยันตัวตนด้วยรหัสนักเรียน + เลขบัตร)
+   ============================================================ */
+async function fetchMyApplication() {
+  const { data, error } = await sb.rpc('student_get_my_application', {
+    p_student_code: String(AUTH_USER.student_code),
+    p_citizen_id: String(AUTH_USER.citizen_id)
+  });
+  if (error) throw new Error(error.message);
+  if (!data || !data.success) throw new Error((data && data.message) || 'ตรวจสอบใบสมัครไม่สำเร็จ');
+  return data.application || null;
 }
 
 /* ============================================================
@@ -468,8 +485,8 @@ function initAddressAutocomplete() {
 /* ---------- โหลดข้อมูลเดิม (โหมดแก้ไข) ---------- */
 async function loadExistingApplication() {
   if (!editAppId) return;
-  const { data: app, error } = await sb.from('applications').select('*').eq('id', editAppId).single();
-  if (error || !app) return Swal.fire('ผิดพลาด', 'ไม่สามารถดึงข้อมูลใบสมัครเดิมได้', 'error');
+  const app = state.existingApp;
+  if (!app) return Swal.fire('ผิดพลาด', 'ไม่สามารถดึงข้อมูลใบสมัครเดิมได้', 'error');
 
   const $ = id => document.getElementById(id);
 
@@ -655,8 +672,6 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
 
     const s = state.student;
     const payload = {
-      student_code: s.student_code,
-      citizen_id:   s.citizen_id,
       full_name:    document.getElementById('studentFullName').value.trim(),
       room:         document.getElementById('studentRoom').value.trim(),
       
@@ -696,26 +711,17 @@ document.getElementById('applyForm').addEventListener('submit', async (e) => {
       photo_url: photoUrl
     };
 
-    if (!EDIT_MODE) {
-      Object.assign(payload, {
-        gpa: s.gpa, math: s.math, science: s.science, computer: s.computer,
-        social: s.social, pe: s.pe, art: s.art, career: s.career, chinese: s.chinese, english: s.english,
-        status: 'PENDING'
-      });
-    }
+    // ส่งผ่าน RPC — ฐานข้อมูลตรวจสิทธิ์ คะแนน และเกณฑ์แผนการเรียนเองฝั่งเซิร์ฟเวอร์
+    const { data: res, error: rpcErr } = await sb.rpc(
+      EDIT_MODE ? 'student_update_application' : 'student_submit_application',
+      { p_student_code: String(s.student_code), p_citizen_id: String(s.citizen_id), p_data: payload }
+    );
+    if (rpcErr) throw new Error(rpcErr.message);
+    if (!res || !res.success) throw new Error((res && res.message) || 'บันทึกใบสมัครไม่สำเร็จ');
+    const result = res.application;
 
-    let result;
-    if (EDIT_MODE) {
-      const { data: updated, error } = await sb.from('applications').update(payload).eq('id', editAppId).select('app_id').limit(1);
-      if (error) throw error;
-      result = updated && updated[0];
-      await Utils.logAction('แก้ไขใบสมัคร', payload.full_name, `เลขที่: ${result?.app_id || '-'}`);
-    } else {
-      const { data: inserted, error } = await sb.from('applications').insert(payload).select('id,app_id').limit(1);
-      if (error) throw error;
-      result = inserted && inserted[0];
-      await Utils.logAction('ส่งใบสมัคร', payload.full_name, `แผนหลัก: ${state.primaryPlan} | เลขที่: ${result?.app_id || '-'}`);
-    }
+    if (EDIT_MODE) await Utils.logAction('แก้ไขใบสมัคร', payload.full_name, `เลขที่: ${result?.app_id || '-'}`);
+    else await Utils.logAction('ส่งใบสมัคร', payload.full_name, `แผนหลัก: ${state.primaryPlan} | เลขที่: ${result?.app_id || '-'}`);
 
     await Swal.fire({ 
       icon: 'success', 

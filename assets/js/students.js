@@ -1,7 +1,7 @@
 const user = Auth.requireAuth(['SUPERUSER']);
 let allStudents = [];
 let dtTable = null;
-const STATUS_COL = 8; // ลำดับคอลัมน์ 'สถานะ' (นับจาก 0)
+const STATUS_COL = 14; // ลำดับคอลัมน์ 'สถานะ' (นับจาก 0)
 
 if (user) {
   document.getElementById('adminName').textContent = user.name;
@@ -18,7 +18,7 @@ async function loadStudents() {
     renderTable(allStudents);
   } catch (e) {
     if (dtTable) { dtTable.destroy(); dtTable = null; }
-    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-6 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${Utils.escapeHtml(e.message)}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="16" class="text-center py-6 text-rose-500">โหลดข้อมูลไม่สำเร็จ: ${Utils.escapeHtml(e.message)}</td></tr>`;
   }
 }
 
@@ -41,11 +41,10 @@ function renderTable(data) {
         <td class="px-4 py-3 font-mono text-gray-600">${esc(s.citizen_id || '-')}</td>
         <td class="px-4 py-3 text-center">${esc(s.room ?? '-')}</td>
         <td class="px-4 py-3 text-center font-bold text-blue-600" data-order="${num(s.gpa)}">${Utils.formatGrade(s.gpa)}</td>
-        <td class="px-4 py-3 text-center" data-order="${num(s.score_math)}">${Utils.formatGrade(s.score_math)}</td>
-        <td class="px-4 py-3 text-center" data-order="${num(s.score_science)}">${Utils.formatGrade(s.score_science)}</td>
-        <td class="px-4 py-3 text-center" data-order="${num(s.score_english)}">${Utils.formatGrade(s.score_english)}</td>
-        <td class="px-4 py-3 text-center" data-search="${isBlocked ? 'BLOCK' : 'ALLOW'}" data-order="${isBlocked ? 1 : 0}">${statusBadge}</td>
-        <td class="px-4 py-3 text-center">
+        ${['score_math','score_science','score_computer','score_social','score_pe','score_art','score_career','score_chinese','score_english']
+          .map(k => `<td class="px-4 py-3 text-center" data-order="${num(s[k])}">${Utils.formatGrade(s[k])}</td>`).join('')}
+        <td class="px-4 py-3 text-center sticky-status" data-search="${isBlocked ? 'BLOCK' : 'ALLOW'}" data-order="${isBlocked ? 1 : 0}">${statusBadge}</td>
+        <td class="px-4 py-3 text-center sticky-action">
           <button onclick="openEditById('${esc(s.id)}')" class="px-3 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-xs font-bold transition-colors">
             <i class="bx bxs-pencil"></i> แก้ไข
           </button>
@@ -79,6 +78,47 @@ function filterTable() {
   const st = document.getElementById('statusFilter').value;
   dtTable.column(STATUS_COL).search(st ? '^' + st + '$' : '', { regex: true, smart: false });
   dtTable.search(q).draw();
+}
+
+// ==========================================
+// EXPORT EXCEL (ตามผลการค้นหา/ตัวกรอง และลำดับที่แสดงอยู่ในตาราง — ทุกหน้า)
+// ==========================================
+function exportStudentsToExcel() {
+  if (!dtTable || !allStudents.length) return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+
+  const byCode = new Map(allStudents.map(s => [String(s.student_code), s]));
+  const nodes = dtTable.rows({ search: 'applied', order: 'current' }).nodes().toArray();
+  const list = nodes
+    .map(tr => byCode.get(tr.cells[0].textContent.trim()))
+    .filter(Boolean);
+  if (!list.length) return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'warning');
+
+  const g = v => (v == null || v === '' || isNaN(Number(v))) ? '' : Number(v);
+  const data = list.map(s => ({
+    'รหัสนักเรียน': s.student_code || '',
+    'ชื่อ-สกุล': s.full_name || '',
+    'เลขประจำตัวประชาชน': s.citizen_id || '',
+    'ห้อง': s.room ?? '',
+    'GPA': g(s.gpa),
+    'คณิตศาสตร์': g(s.score_math),
+    'วิทยาศาสตร์': g(s.score_science),
+    'คอมพิวเตอร์': g(s.score_computer),
+    'สังคมศึกษาฯ': g(s.score_social),
+    'สุขศึกษาฯ': g(s.score_pe),
+    'ศิลปะ': g(s.score_art),
+    'การงานอาชีพ': g(s.score_career),
+    'ภาษาจีน': g(s.score_chinese),
+    'ภาษาอังกฤษ': g(s.score_english),
+    'สถานะการสมัคร': s.apply_status === 'BLOCK' ? 'ห้ามสมัคร' : 'สมัครได้',
+    'เหตุผลที่ห้ามสมัคร': s.apply_block_reason || ''
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws['!cols'] = [{ wch: 14 }, { wch: 28 }, { wch: 18 }, { wch: 7 }, ...Array(10).fill({ wch: 11 }), { wch: 14 }, { wch: 28 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อนักเรียน ม.3');
+  XLSX.writeFile(wb, `รายชื่อนักเรียน_ม3_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  Utils.logAction('ส่งออกรายชื่อนักเรียน', user.name, `ส่งออก ${list.length} รายการ`);
 }
 
 function openEditById(id) {
