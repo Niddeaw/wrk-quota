@@ -310,18 +310,22 @@ const Auth = {
     const u = this.getUser();
     if (!u) { window.location.href = 'index.html'; return null; }
 
+    // ปลายทางเมื่อไม่มีสิทธิ์: นักเรียน → dashboard.html, เจ้าหน้าที่ → admin.html
+    const fallback = u.type === 'STUDENT'
+      ? 'dashboard.html'
+      : (u.role === 'ADMIN' || u.role === 'SUPERUSER') ? 'admin.html' : 'index.html';
+
     if (types && !types.includes(u.type)) {
       Swal.fire('ไม่มีสิทธิ์', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้', 'error')
-        .then(() => window.location.href = Auth._home(u));
+        .then(() => window.location.href = fallback);
       return null;
     }
     if (roles && !roles.includes(u.role)) {
       Swal.fire('ไม่มีสิทธิ์', 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้', 'error')
-        .then(() => window.location.href = Auth._home(u));
+        .then(() => window.location.href = fallback);
       return null;
     }
     return u;
-  },
 
 };
 
