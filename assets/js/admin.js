@@ -445,7 +445,7 @@ async function openModal(appId) {
               <div><label class="block text-xs font-bold mb-1">แผนการเรียนสำรอง</label><select id="edit_backup_plan" class="w-full px-3 py-2 rounded-lg border">${backupOptions}</select></div>
               <div class="mt-4">
                 <label class="block text-xs font-bold mb-1">รูปถ่ายนักเรียน</label>
-                ${app.photo_url ? `<a href="${app.photo_url}" target="_blank"><img src="${app.photo_url}" class="h-32 rounded-lg border object-cover mt-1 hover:opacity-80 transition-opacity"></a>` : '<p class="text-gray-400 italic mt-2">ไม่มีรูปถ่าย</p>'}
+                ${app.photo_url ? `<a href="${Utils.escapeHtml(app.photo_url)}" target="_blank" rel="noopener" id="adminPhotoLink"><img id="adminPhotoImg" class="h-32 rounded-lg border object-cover mt-1 hover:opacity-80 transition-opacity"></a>` : '<p class="text-gray-400 italic mt-2">ไม่มีรูปถ่าย</p>'}
               </div>
             </div>
           </div>
@@ -490,6 +490,11 @@ async function openModal(appId) {
     `;
 
     document.getElementById('modalBody').innerHTML = html;
+    const _ph = document.getElementById('adminPhotoImg');
+    if (_ph) Utils.setImage(_ph, app.photo_url, () => {
+      const l = document.getElementById('adminPhotoLink');
+      if (l) l.innerHTML = '<span class="text-rose-500 text-xs">โหลดรูปไม่ได้ (คลิกเพื่อเปิดลิงก์เดิม)</span>';
+    });
     document.getElementById('edit_disability').value = app.disability || '';
     document.getElementById('edit_father_job').value = app.father_job || '';
     document.getElementById('edit_mother_job').value = app.mother_job || '';

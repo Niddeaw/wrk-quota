@@ -287,21 +287,13 @@
           const imgEl = document.getElementById('studentPhoto');
           const placeholderEl = document.getElementById('photoPlaceholder');
 
-          let displayUrl = app.photo_url;
-          if (displayUrl.includes('drive.google.com/file/d/')) {
-            const fileId = displayUrl.split('/d/')[1].split('/')[0];
-            displayUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
-          }
-
-          imgEl.src = displayUrl;
           imgEl.classList.remove('hidden');
           placeholderEl.classList.add('hidden');
-
-          imgEl.onerror = function () {
+          Utils.setImage(imgEl, app.photo_url, () => {
             imgEl.classList.add('hidden');
             placeholderEl.classList.remove('hidden');
             placeholderEl.innerHTML = '<i class="bx bxs-error text-3xl mb-1 text-rose-400"></i><span class="text-[10px] text-rose-400">รูปภาพเสีย</span>';
-          };
+          });
         }
 
         // ==========================================

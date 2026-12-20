@@ -349,7 +349,7 @@ function fillStudentInfo() {
 
   if (s.photo_url) {
     const img = $('photoPreview');
-    img.src = s.photo_url;
+    Utils.setImage(img, s.photo_url, () => { img.classList.add('hidden'); $('photoPlaceholder').classList.remove('hidden'); });
     img.classList.remove('hidden');
     $('photoPlaceholder').classList.add('hidden');
     $('photoUrl').value = s.photo_url;
@@ -543,7 +543,7 @@ async function loadExistingApplication() {
 
   // รูปภาพ
   if (app.photo_url) {
-    $('photoPreview').src = app.photo_url;
+    Utils.setImage($('photoPreview'), app.photo_url, () => { $('photoPreview').classList.add('hidden'); $('photoPlaceholder').classList.remove('hidden'); });
     $('photoPreview').classList.remove('hidden');
     $('photoPlaceholder').classList.add('hidden');
     $('photoUrl').value = app.photo_url;

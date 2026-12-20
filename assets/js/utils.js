@@ -78,6 +78,39 @@ const Utils = {
     ));
   },
 
+  // ---------- รูปจาก Google Drive ----------
+  driveFileId(url) {
+    const u = String(url || '');
+    if (!/drive\.google\.com|docs\.google\.com|googleusercontent\.com/.test(u)) return null;
+    const m = u.match(/\/d\/([\w-]{10,})/) || u.match(/[?&]id=([\w-]{10,})/);
+    return m ? m[1] : null;
+  },
+
+  // ลิงก์ที่ใช้แสดงเป็นรูปได้จริง (ลิงก์ /view ของ Drive เป็นหน้าเว็บ ไม่ใช่ไฟล์รูป)
+  imageCandidates(url) {
+    const id = this.driveFileId(url);
+    if (!id) return url ? [url] : [];
+    return [
+      `https://drive.google.com/thumbnail?id=${id}&sz=w1000`,
+      `https://lh3.googleusercontent.com/d/${id}=w1000`,
+      `https://drive.google.com/uc?export=view&id=${id}`,
+    ];
+  },
+
+  // ใส่รูปลงใน <img> พร้อมลองลิงก์สำรองตามลำดับ (onFail เรียกเมื่อล้มเหลวทุกแบบ)
+  setImage(img, url, onFail) {
+    const list = this.imageCandidates(url);
+    if (!list.length) { if (onFail) onFail(); return; }
+    let i = 0;
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => {
+      i++;
+      if (i < list.length) img.src = list[i];
+      else { img.onerror = null; if (onFail) onFail(); }
+    };
+    img.src = list[0];
+  },
+
   formatGrade(v) {
     if (v === null || v === undefined || v === '') return '-';
     const n = Number(v);
