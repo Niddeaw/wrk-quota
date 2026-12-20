@@ -9,8 +9,6 @@ const Auth = {
   // ==========================================================
   async login(identifier, password) {
     identifier = String(identifier || '').trim();
-    // รับได้ทั้ง xxx และ xxx@wrk.ac.th (ตัดโดเมนออกก่อน กันต่อโดเมนซ้ำ)
-    identifier = identifier.replace(new RegExp('@' + CONFIG.EMAIL_DOMAIN.replace(/\./g, '\\.') + '$', 'i'), '');
     password = String(password || '');
 
     if (/^\d{5}$/.test(identifier)) {
@@ -79,7 +77,6 @@ const Auth = {
       role: profile.role,
       citizen_id: profile.citizen_id,
       name: profile.full_name,
-      homeroom: profile.homeroom || null,
     };
     sessionStorage.setItem('wrk_user', JSON.stringify(session));
     return session;
@@ -289,13 +286,6 @@ const Auth = {
   // ==========================================================
   // SESSION / GUARD
   // ==========================================================
-  // หน้าหลักของแต่ละประเภทผู้ใช้ (ใช้ตอนไม่มีสิทธิ์เข้าหน้านั้น)
-  _home(u) {
-    if (u.type === 'STUDENT') return 'dashboard.html';
-    if (u.role === 'TEACHER') return 'teacher.html';
-    return 'index.html';
-  },
-
   getUser() {
     try { return JSON.parse(sessionStorage.getItem('wrk_user')); }
     catch { return null; }
@@ -326,6 +316,7 @@ const Auth = {
       return null;
     }
     return u;
+  },
 
 };
 
