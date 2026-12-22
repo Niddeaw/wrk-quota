@@ -8,12 +8,12 @@
   <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }</script>
-  <script src="assets/js/theme.js"></script>
+  <script src="theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-  <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="admin-ui.css">
 </head>
 
 <body class="min-h-screen text-gray-800">
@@ -167,18 +167,12 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/utils.js"></script>
-  <script src="assets/js/auth.js"></script>
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="auth.js"></script>
   <script>
     const user = Auth.requireAuth(null, ['STUDENT']);
     if (user) loadData();
-
-    // เปิดด้วย window.open (ไม่ใช้ <a target=_blank>) เพื่อให้แท็บใหม่ได้ข้อมูลล็อกอินของนักเรียนไปยืนยันตัวตนกับฐานข้อมูล
-    function openPrint(id) {
-      const w = window.open('print.html?id=' + encodeURIComponent(id), '_blank');
-      if (!w) Swal.fire('ถูกบล็อก', 'เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาต pop-up', 'warning');
-    }
 
     async function loadData() {
       try {
@@ -199,7 +193,6 @@
           let sName = user.name || 'นักเรียน';
           let sRoom = '-';
 
-          let profileData = null;
           // 🌟 ใช้ RPC student_get_profile ดึงข้อมูลนักเรียน (แก้เรื่อง RLS และชื่อคอลัมน์)
           try {
             const { data: profile, error: pErr } = await sb.rpc('student_get_profile', {
@@ -208,7 +201,6 @@
             });
 
             if (!pErr && profile) {
-              profileData = profile;
               sName = profile.full_name || profile.name || sName;
               // ถ้ามีค่า room ให้จัดรูปแบบเป็น ม.3/X
               if (profile.room) {
@@ -220,12 +212,6 @@
           } catch (err) {
             console.warn('Could not fetch student profile via RPC', err);
           }
-
-          // 🚫 ตรวจสถานะห้ามสมัคร (รองรับทั้งชื่อคอลัมน์ apply_status / status)
-          const pf = profileData || {}, sd = user.student_data || {};
-          const stStatus = String(pf.apply_status ?? pf.status ?? sd.apply_status ?? sd.status ?? '').toUpperCase();
-          const isBlocked = stStatus === 'BLOCK';
-          const blockReason = pf.apply_block_reason || pf.block_reason || sd.apply_block_reason || sd.block_reason || '';
 
           document.getElementById('content').innerHTML = `
           <div class="space-y-6">
@@ -246,16 +232,7 @@
               </div>
             </div>
 
-            <!-- ส่วนแจ้งเตือนยังไม่สมัคร / ห้ามสมัคร -->
-            ${isBlocked ? `
-            <div class="glass-card rounded-3xl p-10 text-center border-rose-200">
-              <div class="w-20 h-20 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-white shadow-sm">
-                <i class="bx bxs-error-circle text-4xl"></i>
-              </div>
-              <h2 class="text-2xl font-bold text-rose-700 mb-2">คุณไม่สามารถสมัครได้</h2>
-              <p class="text-rose-600 font-medium">เนื่องจาก ${Utils.escapeHtml(blockReason || 'ไม่ผ่านเกณฑ์การสมัคร')}</p>
-              <p class="text-sm text-gray-500 mt-4">หากต้องการสอบถามเพิ่มเติม กรุณาติดต่อฝ่ายทะเบียนวัดผล</p>
-            </div>` : `
+            <!-- ส่วนแจ้งเตือนยังไม่สมัคร -->
             <div class="glass-card rounded-3xl p-10 text-center">
               <div class="w-20 h-20 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto mb-4 border-2 border-white shadow-sm">
                 <i class="bx bxs-file-plus text-4xl"></i>
@@ -265,7 +242,7 @@
               <a href="apply.html" class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-10 rounded-xl shadow-lg shadow-blue-500/30 transition-all transform hover:-translate-y-0.5">
                 สมัครเรียนเลย
               </a>
-            </div>`}
+            </div>
           </div>
         `;
           return;
@@ -287,13 +264,21 @@
           const imgEl = document.getElementById('studentPhoto');
           const placeholderEl = document.getElementById('photoPlaceholder');
 
+          let displayUrl = app.photo_url;
+          if (displayUrl.includes('drive.google.com/file/d/')) {
+            const fileId = displayUrl.split('/d/')[1].split('/')[0];
+            displayUrl = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
+          }
+
+          imgEl.src = displayUrl;
           imgEl.classList.remove('hidden');
           placeholderEl.classList.add('hidden');
-          Utils.setImage(imgEl, app.photo_url, () => {
+
+          imgEl.onerror = function () {
             imgEl.classList.add('hidden');
             placeholderEl.classList.remove('hidden');
             placeholderEl.innerHTML = '<i class="bx bxs-error text-3xl mb-1 text-rose-400"></i><span class="text-[10px] text-rose-400">รูปภาพเสีย</span>';
-          });
+          };
         }
 
         // ==========================================
@@ -333,9 +318,9 @@
 
         // แสดงปุ่มพิมพ์ PDF (ใช้ app_id เพื่อความชัวร์)
         printBox.innerHTML = `
-          <button type="button" data-id="${Utils.escapeHtml(app.app_id || app.id)}" onclick="openPrint(this.dataset.id)" class="inline-flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-4 py-2 rounded-xl transition-colors border border-blue-200 shadow-sm text-sm">
+          <a href="print.html?id=${app.app_id || app.id}" target="_blank" class="inline-flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold px-4 py-2 rounded-xl transition-colors border border-blue-200 shadow-sm text-sm">
             <i class="bx bxs-file-pdf text-lg text-rose-500"></i> พิมพ์ใบสมัคร (PDF)
-          </button>`;
+          </a>`;
 
         document.getElementById('schoolName').textContent = 'โรงเรียนวัดไร่ขิงวิทยา';
         document.getElementById('schoolType').textContent = 'โรงเรียนรัฐบาล';

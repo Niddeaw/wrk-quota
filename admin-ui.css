@@ -1,0 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap');
+
+/* =========================================
+   admin-ui.css — ส่วนที่ "เฉพาะระบบนี้" เท่านั้น
+   สี/การ์ด/ไอคอนนูน/pill/พื้นหลัง/scrollbar อยู่ใน theme.css (ต้องโหลด theme.css ก่อนไฟล์นี้)
+========================================= */
+
+* { font-family: 'Anuphan', sans-serif; }
+.swal2-container { backdrop-filter: blur(5px); }
+input, select, textarea { font-size: 16px; }
+/* Boxicons ค่าเริ่มต้น 1.5rem → ให้ขนาดตามตัวอักษรรอบข้าง (text-xl ฯลฯ ยังใช้ได้) */
+i.bx { font-size: 1.2em; line-height: 1; vertical-align: -0.14em; }
+body { overflow-x: hidden; }
+
+/* ---------- Sidebar: บังคับสีให้ตามธีมแม้มี class สีฟ้าเดิมใน HTML ---------- */
+.sidebar-gradient, aside#sidebar {
+  background: linear-gradient(180deg, rgb(var(--p-500)) 0%, rgb(var(--p-600)) 48%, rgb(var(--p-700)) 100%) !important; color: #fff;
+}
+.dark .sidebar-gradient, .dark aside#sidebar { background: linear-gradient(180deg, rgb(var(--p-900)) 0%, rgb(var(--p-800)) 100%) !important; }
+aside#sidebar { border: 0 !important; box-shadow: 0 10px 25px rgb(var(--p-700) / .2); }
+aside#sidebar > div:first-child { border-color: rgba(255, 255, 255, .2) !important; }
+aside#sidebar .text-blue-700, aside#sidebar .text-blue-400 { color: #fff !important; }
+aside#sidebar p.text-gray-400, aside#sidebar p.text-blue-200 { color: rgb(var(--p-100)) !important; }
+aside#sidebar a { color: rgb(var(--p-50)) !important; transition: all .2s ease; }
+aside#sidebar a:hover { background: rgba(255, 255, 255, .18) !important; color: #fff !important; }
+.sidebar-item.active, aside#sidebar a.sidebar-item.active, aside#sidebar a.bg-blue-50 {
+  background: #fff !important; color: rgb(var(--p-700)) !important; font-weight: 600; box-shadow: 0 4px 12px rgb(var(--p-700) / .2);
+}
+.sidebar-item.active i, aside#sidebar a.bg-blue-50 i { color: rgb(var(--p-700)) !important; }
+.dark .sidebar-item.active, .dark aside#sidebar a.bg-blue-50 { background: rgb(var(--p-500)) !important; color: #fff !important; }
+.dark .sidebar-item.active i, .dark aside#sidebar a.bg-blue-50 i { color: #fff !important; }
+
+/* Sidebar ย่อ (ทำงานร่วมกับ theme.css / theme.js) */
+@media (min-width: 1024px) {
+  .sb-collapsed #sidebarText, .sb-collapsed #menuTitle { display: none !important; }
+  .sb-collapsed aside#sidebar > div:first-child > div:first-child { padding-left: 0; padding-right: 0; }
+}
+
+/* ---------- Header: เว้นล่างให้การ์ดซ้อนขึ้นมาทับ ---------- */
+.navbar-hero-bg { padding-bottom: 3.5rem; }
+#view-dashboard { margin-top: -3rem; position: relative; z-index: 5; }
+/* ตัดเฉพาะแนวนอน โดยไม่ตัดการ์ดที่ซ้อนขึ้นไปบน Header */
+main { overflow-x: clip; }
+
+/* ---------- ตาราง ---------- */
+main thead, main thead tr, main thead th { background: rgb(var(--p-100)) !important; color: rgb(var(--p-900)) !important; }
+.dark main thead, .dark main thead tr, .dark main thead th { background: rgb(var(--p-900)) !important; color: #E5E7EB !important; }
+main tbody tr:hover { background: rgb(var(--p-50)); }
+.dark main tbody tr:hover { background: rgb(var(--p-900) / .3); }
+
+/* DataTables ในหน้า admin.html (override สไตล์ inline ที่ฝังสีฟ้าไว้) */
+#appsTable_wrapper { border-color: rgb(var(--p-100)) !important; }
+table#appsTable thead th { background: rgb(var(--p-100)) !important; color: rgb(var(--p-800)) !important; border-bottom-color: rgb(var(--p-200)) !important; }
+.dark #appsTable_wrapper { border-color: #374151 !important; }
+.dark table#appsTable thead th { background: rgb(var(--p-900)) !important; color: #E5E7EB !important; border-color: #374151 !important; }
+
+/* ---------- ฟอร์ม / แท็บ / SweetAlert ---------- */
+input[type=checkbox], input[type=radio] { accent-color: rgb(var(--p-600)) !important; }
+.tab-btn.active { border-bottom-color: rgb(var(--p-600)) !important; color: rgb(var(--p-600)) !important; }
+/* ปุ่มยืนยันของ SweetAlert ที่ตั้งสีน้ำเงินไว้ (#2563eb) ให้ตามธีม */
+.swal2-confirm[style*="rgb(37, 99, 235)"] { background-color: rgb(var(--p-600)) !important; }

@@ -9,9 +9,9 @@
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
   </script>
-  <script src="assets/js/theme.js"></script>
-  <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="admin-ui.css">
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.datatables.net/2.3.7/css/dataTables.tailwindcss.css">
@@ -31,15 +31,6 @@
     .dark #studentsTable_wrapper { color: #D1D5DB; }
     .dark #studentsTable_wrapper select { background: #111827; border-color: #4B5563; color: #E5E7EB; }
     .dark #studentsTable_wrapper .dt-paging button { color: #D1D5DB !important; }
-    /* ตรึงคอลัมน์ สถานะ + จัดการ ไว้ด้านขวาเมื่อเลื่อนตารางแนวนอน */
-    #studentsTable { min-width: 1250px; }
-    #studentsTable .sticky-status, #studentsTable .sticky-action { position: sticky; z-index: 2; background: #fff; }
-    #studentsTable .sticky-action { right: 0; width: 100px; min-width: 100px; }
-    #studentsTable .sticky-status { right: 100px; width: 120px; min-width: 120px; box-shadow: -6px 0 8px -6px rgba(0,0,0,.18); }
-    #studentsTable thead th.sticky-status, #studentsTable thead th.sticky-action { z-index: 3; }
-    #studentsTable tbody tr:hover td.sticky-status, #studentsTable tbody tr:hover td.sticky-action { background: rgb(var(--p-50)); }
-    .dark #studentsTable .sticky-status, .dark #studentsTable .sticky-action { background: #1F2937; }
-    .dark #studentsTable tbody tr:hover td.sticky-status, .dark #studentsTable tbody tr:hover td.sticky-action { background: #1e2a44; }
   </style>
 </head>
 
@@ -62,7 +53,7 @@
         <a href="admin.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
           <i class="bx bxs-dashboard w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">แดชบอร์ด</span>
         </a>
-        <a data-super-only href="admin-students.html" class="sidebar-item active w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+        <a href="admin-students.html" class="sidebar-item active w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
           <i class="bx bxs-user-pin w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการรายชื่อ ม.3</span>
         </a>
         <a data-super-only href="admin-staff.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
@@ -136,9 +127,6 @@
             <button onclick="document.getElementById('importFile').click()" class="px-4 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition-colors text-sm shadow-lg shadow-blue-500/30">
               <i class="bx bx-import mr-1"></i> นำเข้าไฟล์ Excel/CSV
             </button>
-            <button onclick="exportStudentsToExcel()" class="px-4 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-colors text-sm shadow-lg shadow-emerald-500/30">
-              <i class="bx bxs-file-export mr-1"></i> ส่งออก Excel
-            </button>
           </div>
           
           <div class="flex items-center gap-2 w-full md:w-auto">
@@ -164,19 +152,13 @@
                   <th class="px-4 py-3 text-center">GPA</th>
                   <th class="px-4 py-3 text-center">คณิต</th>
                   <th class="px-4 py-3 text-center">วิทย์</th>
-                  <th class="px-4 py-3 text-center">คอม</th>
-                  <th class="px-4 py-3 text-center">สังคม</th>
-                  <th class="px-4 py-3 text-center">พละ</th>
-                  <th class="px-4 py-3 text-center">ศิลปะ</th>
-                  <th class="px-4 py-3 text-center">การงาน</th>
-                  <th class="px-4 py-3 text-center">จีน</th>
-                  <th class="px-4 py-3 text-center">อังกฤษ</th>
-                  <th class="px-4 py-3 text-center sticky-status">สถานะ</th>
-                  <th class="px-4 py-3 text-center sticky-action">จัดการ</th>
+                  <th class="px-4 py-3 text-center">Eng</th>
+                  <th class="px-4 py-3 text-center">สถานะ</th>
+                  <th class="px-4 py-3 text-center">จัดการ</th>
                 </tr>
               </thead>
               <tbody id="studentsTableBody" class="text-sm divide-y divide-gray-100 dark:divide-gray-700">
-                <tr><td colspan="16" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลดข้อมูล...</td></tr>
+                <tr><td colspan="10" class="text-center py-8 text-gray-400"><i class="bx bx-loader-alt bx-spin mr-2"></i> กำลังโหลดข้อมูล...</td></tr>
               </tbody>
             </table>
           </div>
@@ -239,10 +221,10 @@
   <script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
   <script src="https://cdn.datatables.net/2.3.7/js/dataTables.tailwindcss.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/utils.js"></script>
-  <script src="assets/js/auth.js"></script>
-  <script src="assets/js/students.js"></script>
-  <script src="assets/js/admin-ui.js"></script>
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="auth.js"></script>
+  <script src="students.js"></script>
+  <script src="admin-ui.js"></script>
 </body>
 </html>

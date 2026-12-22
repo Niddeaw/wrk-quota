@@ -11,7 +11,7 @@
       theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } }
     }
   </script>
-  <script src="assets/js/theme.js"></script>
+  <script src="theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -19,8 +19,8 @@
     body { font-family: 'Anuphan', sans-serif; }
     .swal2-container { backdrop-filter: blur(4px); }
   </style>
-  <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="admin-ui.css">
 </head>
 <body class="min-h-screen flex text-slate-800">
 
@@ -96,9 +96,9 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/utils.js"></script>
-  <script src="assets/js/auth.js"></script>
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="auth.js"></script>
   <script>
     function togglePassword(inputId, iconId) {
       const input = document.getElementById(inputId);
@@ -124,27 +124,10 @@
       try {
         const profile = await Auth.login(id, pw);
         Swal.close();
-        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html'
-                     : profile.role === 'TEACHER' ? 'teacher.html' : 'dashboard.html';
+        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html' : 'dashboard.html';
         window.location.href = target;
       } catch (err) {
-        if (err.blocked) {
-          // นักเรียนถูกระงับสิทธิ์สมัคร (ข้อความจากฐานข้อมูลคือเหตุผล เช่น "ติด 0")
-          const reason = String(err.message || '').replace(/^เนื่องจาก\s*/, '').trim();
-          Swal.fire({
-            icon: 'warning',
-            title: 'ไม่สามารถสมัครเรียนได้',
-            html: `<div style="font-size:15px;line-height:1.8">
-              คุณไม่มีสิทธิ์สมัครเรียนในรอบโควตา<br>
-              เนื่องจาก <b style="color:#e11d48">${Utils.escapeHtml(reason || 'ไม่ผ่านเกณฑ์การสมัคร')}</b>
-              <div style="margin-top:12px;font-size:13px;color:#6b7280">
-                หากต้องการสอบถามหรือแก้ไขผลการเรียน<br>กรุณาติดต่อฝ่ายทะเบียนวัดผล หรือครูที่ปรึกษา
-              </div></div>`,
-            confirmButtonText: 'ตกลง'
-          });
-        } else {
-          Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');
-        }
+        Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');
       }
     };
   </script>
