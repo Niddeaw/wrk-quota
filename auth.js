@@ -52,9 +52,15 @@ const Auth = {
 
   // ---------- Login เจ้าหน้าที่ / แอดมิน ----------
   async _loginStaff(username, password) {
-    const email = staffEmail(username);
+    // รับได้ทั้ง username และอีเมลเต็ม
+    const email = (username.includes('@') ? username : staffEmail(username)).toLowerCase();
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Username หรือรหัสผ่านไม่ถูกต้อง');
+    if (error) {
+      console.warn('login error:', error.code, error.message, email);
+      if (error.code === 'invalid_credentials') throw new Error('Username หรือรหัสผ่านไม่ถูกต้อง');
+      if (error.code === 'email_not_confirmed') throw new Error('บัญชีนี้ยังไม่ได้ยืนยันอีเมลใน Supabase');
+      throw new Error('เข้าสู่ระบบไม่สำเร็จ: ' + error.message);
+    }
 
     const { data: profile, error: pErr } = await sb
       .from('profiles').select('*').eq('id', data.user.id).single();
