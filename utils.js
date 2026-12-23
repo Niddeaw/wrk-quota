@@ -2,6 +2,18 @@
 // Utilities — ใช้ร่วมทุกหน้า
 // ============================================================
 const Utils = {
+  // โหลดไลบรารี Excel เฉพาะตอนใช้งานจริง
+  loadXLSX() {
+    if (window.XLSX) return Promise.resolve();
+    return this._xlsx || (this._xlsx = new Promise((ok, fail) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+      s.onload = ok;
+      s.onerror = () => { this._xlsx = null; s.remove(); fail(new Error('โหลดไลบรารี Excel ไม่สำเร็จ')); };
+      document.head.appendChild(s);
+    }));
+  },
+
   // ==========================================================
   // DATE FORMAT
   // ==========================================================

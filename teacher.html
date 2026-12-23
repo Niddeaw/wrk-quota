@@ -3,16 +3,15 @@
 
 <head>
   <meta charset="UTF-8">
+  <link rel="preconnect" href="https://lwxusfptpupznbinbazm.supabase.co">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ครูที่ปรึกษา | โรงเรียนวัดไร่ขิงวิทยา</title>
   <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
-  </script>
-  <script src="assets/js/theme.js"></script>
-  <link rel="stylesheet" href="assets/css/theme.css">
-  <link rel="stylesheet" href="assets/css/admin-ui.css">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="admin-ui.css">
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.datatables.net/2.3.7/css/dataTables.tailwindcss.css">
@@ -32,6 +31,7 @@
     .dark #classTable_wrapper .dt-paging button { color: #D1D5DB !important; }
     .dark table#classTable tbody td { border-color: #374151; }
   </style>
+  <link rel="stylesheet" href="tailwind.css?v=3">
 </head>
 
 <body class="min-h-screen flex text-gray-800 dark:text-gray-200 transition-colors duration-300">
@@ -213,7 +213,7 @@
             <table id="classTable" class="w-full text-sm text-left whitespace-nowrap">
               <thead>
                 <tr>
-                  <th class="text-center">เลขที่</th>
+                  <th class="text-center">ลำดับ</th>
                   <th>เลขประจำตัว</th>
                   <th>เลขประชาชน</th>
                   <th>ชื่อ-สกุล</th>
@@ -236,11 +236,11 @@
   <script src="https://cdn.datatables.net/2.3.7/js/dataTables.js"></script>
   <script src="https://cdn.datatables.net/2.3.7/js/dataTables.tailwindcss.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="assets/js/config.js"></script>
-  <script src="assets/js/utils.js"></script>
-  <script src="assets/js/auth.js"></script>
-  <script src="assets/js/teacher.js"></script>
-  <script src="assets/js/admin-ui.js"></script>
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="auth.js"></script>
+  <script src="teacher.js"></script>
+  <script src="admin-ui.js"></script>
 </body>
 
 </html>

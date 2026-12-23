@@ -12,7 +12,7 @@ if (user) {
 async function loadStudents() {
   const tbody = document.getElementById('studentsTableBody');
   try {
-    const { data, error } = await sb.from('students').select('*').order('student_code');
+    const { data, error } = await sb.from('students').select('id,student_code,full_name,citizen_id,room,gpa,apply_status,apply_block_reason,score_math,score_science,score_computer,score_social,score_pe,score_art,score_career,score_chinese,score_english').order('student_code');
     if (error) throw error;
     allStudents = data || [];
     renderTable(allStudents);
@@ -98,6 +98,7 @@ async function handleImportFile(input) {
 
   try {
     const data = await file.arrayBuffer();
+    await Utils.loadXLSX();
     const wb = XLSX.read(data, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
@@ -170,7 +171,8 @@ async function handleImportFile(input) {
   }
 }
 
-function downloadStudentTemplate() {
+async function downloadStudentTemplate() {
+  try { await Utils.loadXLSX(); } catch (e) { return Swal.fire('ผิดพลาด', e.message, 'error'); }
   const headers = [
     'เลขประจำตัว(5)', 'เลขบัตร(13)', 'ห้อง', 'ชื่อ-สกุล', 'เชื้อชาติ', 'สัญชาติ', 'ศาสนา', 'โทรศัพท์', 'ความพิการ(1-9)',
     'บ้านเลขที่', 'หมู่', 'ตำบล', 'อำเภอ', 'จังหวัด', 'รหัสไปรษณีย์',

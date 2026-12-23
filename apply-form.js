@@ -67,6 +67,12 @@ async function init() {
       return (window.location.href = 'dashboard.html');
     }
 
+    // เริ่มดึงข้อมูลที่ไม่ขึ้นต่อกันพร้อมกัน
+    const plansP = Utils.getStudyPlans(true);
+    plansP.catch(() => {});
+    const gasP = sb.from('system_config').select('key,value').in('key', ['GAS_URL', 'PHOTO_UPLOAD_FOLDER']).then(r => r);
+    const disP = loadDisabilityOptions();
+
     const { data: existingRows } = await sb.from('applications').select('id,app_id,status').eq('student_code', student.student_code).limit(1);
     
     if (existingRows && existingRows.length > 0) {
@@ -87,13 +93,13 @@ async function init() {
     }
 
     try {
-      state.plans = await Utils.getStudyPlans(true);
+      state.plans = await plansP;
       if (!state.plans || !state.plans.length) state.plans = await Utils.getStudyPlans(false);
     } catch (e) {
       state.plans = await Utils.getStudyPlans(false);
     }
 
-    const { data: gasCfg } = await sb.from('system_config').select('key,value').in('key', ['GAS_URL', 'PHOTO_UPLOAD_FOLDER']);
+    const { data: gasCfg } = await gasP;
     if (gasCfg) {
       gasCfg.forEach(c => {
         if (c.key === 'GAS_URL') state.gasUrl = c.value;
@@ -101,7 +107,7 @@ async function init() {
       });
     }
 
-    await loadDisabilityOptions();
+    await disP;
     
     renderScores();
     renderPlans();

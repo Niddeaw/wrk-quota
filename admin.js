@@ -15,7 +15,8 @@ async function loadDashboardData() {
     // 🌟 ดึงข้อมูลใบสมัคร + ชื่อแผนหลักและแผนสำรอง (Join)
     const { data: apps, error } = await sb.from('applications')
       .select(`
-        *,
+        app_id, student_code, full_name, room, status, exam_result, reserve_rank,
+        gpa, pdf_url, exam_room, exam_seat, created_at,
         primary_plan:study_plans!applications_primary_plan_id_fkey(name),
         backup_plan:study_plans!applications_backup_plan_id_fkey(name)
       `)
@@ -146,7 +147,12 @@ function renderTable(apps) {
       ...(isSuper ? [{ targets: 0, orderable: false, searchable: false }] : []), // Checkbox
       { targets: -1, orderable: false, searchable: false }                       // จัดการ
     ],
-    language: { url: 'https://cdn.datatables.net/plug-ins/3.1.8/i18n/th.json' },
+    language: {
+      search: 'ค้นหา:', lengthMenu: 'แสดง _MENU_ รายการ',
+      info: 'แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ', infoEmpty: 'ไม่มีรายการ',
+      infoFiltered: '(กรองจาก _MAX_ รายการ)', zeroRecords: 'ไม่พบข้อมูล', emptyTable: 'ยังไม่มีข้อมูล',
+      paginate: { previous: 'ก่อนหน้า', next: 'ถัดไป' }
+    },
     // language: { search: "ค้นหา:", lengthMenu: "แสดง _MENU_ รายการ", info: "แสดง _START_ ถึง _END_ จาก _TOTAL_ รายการ", paginate: { previous: "ก่อนหน้า", next: "ถัดไป" } }
   });
 
@@ -247,7 +253,8 @@ async function deleteApps(ids) {
 /* ==========================================================
    ระบบส่งออก Excel (Export)
    ========================================================== */
-function exportDataToExcel() {
+async function exportDataToExcel() {
+  try { await Utils.loadXLSX(); } catch (e) { return Swal.fire('ผิดพลาด', e.message, 'error'); }
   if (!window._apps || window._apps.length === 0) {
     return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลสำหรับส่งออก', 'warning');
   }
@@ -291,6 +298,7 @@ async function handleImportExamFile(input) {
   fileReader.onload = async (e) => {
     try {
       const data = new Uint8Array(e.target.result);
+      await Utils.loadXLSX();
       const workbook = XLSX.read(data, { type: 'array' });
       const firstSheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[firstSheetName];
@@ -315,10 +323,10 @@ async function handleImportExamFile(input) {
       let successCount = 0;
       let skipCount = 0;
 
-      for (const row of json) {
+      const importRow = async (row) => {
         // ค้นหาคีย์ที่ยืดหยุ่น (รองรับหัวตารางที่อาจมีช่องว่างหรือชื่อต่างกัน)
         const studentCode = String(row['เลขประจำตัวนักเรียน'] || row['student_code'] || row['รหัสนักเรียน'] || '').trim();
-        if (!studentCode) { skipCount++; continue; }
+        if (!studentCode) { skipCount++; return; }
 
         let rawResult = String(row['ผลการสอบ'] || row['exam_result'] || '').trim();
         let result = null;
@@ -326,7 +334,7 @@ async function handleImportExamFile(input) {
         else if (rawResult === 'ไม่ผ่าน' || rawResult.toUpperCase() === 'FAIL') result = 'FAIL';
         else if (rawResult === 'สำรอง' || rawResult.toUpperCase() === 'RESERVE') result = 'RESERVE';
 
-        if (!result) { skipCount++; continue; } // ถ้าไม่มีผลสอบที่ถูกต้องให้ข้าม
+        if (!result) { skipCount++; return; } // ถ้าไม่มีผลสอบที่ถูกต้องให้ข้าม
 
         const rankRaw = row['ลำดับสำรอง'] || row['reserve_rank'] || row['ลำดับ'];
         const reserveRank = (result === 'RESERVE' && rankRaw) ? parseInt(rankRaw) : null;
@@ -342,6 +350,16 @@ async function handleImportExamFile(input) {
         } else {
           successCount++;
         }
+      };
+      // รหัสนักเรียนซ้ำในไฟล์: รอบเดียวกันจะไม่ทับลำดับกัน
+      const byCode = new Map();
+      json.forEach((row, i) => {
+        const code = String(row['เลขประจำตัวนักเรียน'] || row['student_code'] || row['รหัสนักเรียน'] || '').trim() || `#${i}`;
+        byCode.set(code, [...(byCode.get(code) || []), row]);
+      });
+      const groups = [...byCode.values()];
+      for (let i = 0; i < groups.length; i += 10) {
+        await Promise.all(groups.slice(i, i + 10).map(async g => { for (const row of g) await importRow(row); }));
       }
 
       input.value = ''; // Reset input
@@ -374,12 +392,15 @@ async function openModal(appId) {
   document.getElementById('modalBody').innerHTML = '<div class="text-center py-10"><i class="bx bx-loader-alt bx-spin text-4xl text-blue-500"></i><p class="mt-2 text-gray-500">กำลังโหลดข้อมูล...</p></div>';
 
   try {
-    const { data: app, error } = await sb.from('applications').select('*').eq('app_id', appId).single();
+    const [
+      { data: app, error }, { data: plans }, { data: jobs }, { data: disabilities }
+    ] = await Promise.all([
+      sb.from('applications').select('*').eq('app_id', appId).single(),
+      sb.from('study_plans').select('id, name'),
+      sb.from('settings').select('value, label').eq('category', 'job'),
+      sb.from('settings').select('value, label').eq('category', 'disability'),
+    ]);
     if (error) throw error;
-
-    const { data: plans } = await sb.from('study_plans').select('id, name');
-    const { data: jobs } = await sb.from('settings').select('value, label').eq('category', 'job');
-    const { data: disabilities } = await sb.from('settings').select('value, label').eq('category', 'disability');
 
     const planOptions = (plans || []).map(p => `<option value="${p.id}" ${app.primary_plan_id === p.id ? 'selected' : ''}>${p.name}</option>`).join('');
     const backupOptions = `<option value="">-- ไม่มี --</option>` + (plans || []).map(p => `<option value="${p.id}" ${app.backup_plan_id === p.id ? 'selected' : ''}>${p.name}</option>`).join('');

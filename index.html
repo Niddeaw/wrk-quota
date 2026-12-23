@@ -2,15 +2,12 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
+  <link rel="preconnect" href="https://lwxusfptpupznbinbazm.supabase.co">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ระบบรับสมัครนักเรียนรอบโควตา</title>
   <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } }
-    }
-  </script>
   <script src="theme.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
@@ -21,6 +18,7 @@
   </style>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="admin-ui.css">
+  <link rel="stylesheet" href="tailwind.css?v=3">
 </head>
 <body class="min-h-screen flex text-slate-800">
 
@@ -124,7 +122,7 @@
       try {
         const profile = await Auth.login(id, pw);
         Swal.close();
-        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html' : 'dashboard.html';
+        const target = (profile.role === 'ADMIN' || profile.role === 'SUPERUSER') ? 'admin.html' : (profile.type === 'STAFF' ? 'teacher.html' : 'dashboard.html');
         window.location.href = target;
       } catch (err) {
         Swal.fire('เข้าสู่ระบบไม่สำเร็จ', err.message, 'error');

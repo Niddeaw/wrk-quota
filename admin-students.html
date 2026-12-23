@@ -2,13 +2,12 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
+  <link rel="preconnect" href="https://lwxusfptpupznbinbazm.supabase.co">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>จัดการรายชื่อนักเรียน ม.3 | โรงเรียนวัดไร่ขิงวิทยา</title>
   <link rel="icon" type="image/png" href="https://i.ibb.co/94wLv5v/WRK-PNG-200px.png">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Anuphan', 'sans-serif'] } } } }
-  </script>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="admin-ui.css">
@@ -17,7 +16,6 @@
   <link rel="stylesheet" href="https://cdn.datatables.net/2.3.7/css/dataTables.tailwindcss.css">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <!-- ใช้ XLSX สำหรับอ่าน Excel -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { font-family: 'Anuphan', sans-serif; }
     /* DataTables ปรับให้เข้ากับธีม */
@@ -32,6 +30,7 @@
     .dark #studentsTable_wrapper select { background: #111827; border-color: #4B5563; color: #E5E7EB; }
     .dark #studentsTable_wrapper .dt-paging button { color: #D1D5DB !important; }
   </style>
+  <link rel="stylesheet" href="tailwind.css?v=3">
 </head>
 
 <body class="min-h-screen flex text-gray-800 dark:text-gray-200 transition-colors duration-300">
@@ -58,6 +57,11 @@
         </a>
         <a data-super-only href="admin-staff.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
           <i class="bx bxs-user-account w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">จัดการเจ้าหน้าที่</span>
+        </a>
+        <a data-super-only href="admin-teachers.html"
+          class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
+          <i class="bx bxs-chalkboard w-6 text-center shrink-0"></i> <span
+            class="sidebar-label whitespace-nowrap transition-opacity">จัดการครูที่ปรึกษา</span>
         </a>
         <a data-super-only href="admin-settings.html" class="sidebar-item w-full flex items-center gap-3 px-3 py-3 rounded-xl font-medium">
           <i class="bx bx-slider-alt w-6 text-center shrink-0"></i> <span class="sidebar-label whitespace-nowrap transition-opacity">ตั้งค่าระบบ</span>
